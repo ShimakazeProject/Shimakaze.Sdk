@@ -8,15 +8,15 @@
     <GlobalPackageReference Include="IDisposableAnalyzers" Version="4.0.8" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="DotMake.CommandLine" Version="3.7.0" />
+    <PackageVersion Include="DotMake.CommandLine" Version="3.8.0" />
     <PackageVersion Include="Microsoft.Build.Utilities.Core" Version="18.12.2" />
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
     <PackageVersion Include="StbImageWriteSharp" Version="1.16.7" />
     <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
     <PackageVersion Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.0" />
-    <PackageVersion Include="XenoAtom.Terminal.UI" Version="3.11.0" />
-    <PackageVersion Include="XenoAtom.Terminal.UI.Graphics" Version="3.11.0" />
+    <PackageVersion Include="XenoAtom.Terminal.UI" Version="3.12.0" />
+    <PackageVersion Include="XenoAtom.Terminal.UI.Graphics" Version="3.12.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 </Project>
