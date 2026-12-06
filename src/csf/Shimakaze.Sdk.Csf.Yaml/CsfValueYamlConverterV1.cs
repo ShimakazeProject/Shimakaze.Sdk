@@ -1,89 +1,105 @@
-using System.Globalization;
-
-using YamlDotNet.Core;
-using YamlDotNet.Core.Events;
-using YamlDotNet.Serialization;
+using SharpYaml;
+using SharpYaml.Serialization;
 
 namespace Shimakaze.Sdk.Csf.Yaml;
 
 /// <summary>
-/// Csf Value Yaml Converter.
+/// Csf 值 Yaml 转换器
 /// </summary>
 public sealed class CsfValueYamlConverterV1 : YamlConverter<CsfValue>
 {
     /// <inheritdoc/>
-    public override CsfValue? Read(IParser parser, ObjectDeserializer deserializer, YamlSerializerOptions options)
+    public override CsfValue? Read(YamlReader reader) => reader.TokenType switch
     {
-        if (parser.TryConsume<Scalar>(out var scalar))
-        {
-            if (scalar.Value == "null")
-                return null;
+        YamlTokenType.Scalar => ReadScalar(reader),
+        YamlTokenType.StartMapping => ReadMapping(reader),
+        _ => throw new YamlException(
+            reader.Start,
+            reader.End,
+            $"Unknown CSF value format: {reader.TokenType}."),
+    };
 
-            return new(scalar.Value, null);
+    /// <inheritdoc/>
+    public override void Write(YamlWriter writer, CsfValue value)
+    {
+        if (value.Extra is null)
+        {
+            writer.WriteString(value.Value);
+            return;
         }
 
-        if (!parser.TryConsume<MappingStart>(out var start))
-            throw new YamlException(parser.Current?.Start ?? default, parser.Current?.End ?? default, "Unknown CSF value format.");
+        writer.WriteStartMapping();
+        writer.WritePropertyName("value");
+        writer.WriteString(value.Value);
+        writer.WritePropertyName("extra");
+        writer.WriteString(value.Extra);
+        writer.WriteEndMapping();
+    }
 
+    internal static CsfValue ReadPair(YamlReader reader, string firstKey)
+    {
         string? value = null;
         string? extra = null;
+        string key = firstKey;
 
-        while (!parser.TryConsume<MappingEnd>(out _))
+        while (true)
         {
-            var key = parser.Consume<Scalar>();
-
-            switch (key.Value)
+            switch (key)
             {
                 case "value":
-                    value = parser.Consume<Scalar>().Value;
+                    value = reader.GetScalarValue();
+                    reader.Read();
                     break;
 
                 case "extra":
-                    extra = parser.Consume<Scalar>().Value;
+                    extra = reader.GetScalarValue();
+                    reader.Read();
                     break;
 
                 default:
-                    parser.SkipThisAndNestedEvents();
+                    reader.Skip();
                     break;
             }
+
+            if (reader.TokenType is YamlTokenType.EndMapping)
+            {
+                reader.Read();
+                break;
+            }
+
+            key = reader.GetScalarValue();
+            reader.Read();
         }
 
         return value is null
-            ? throw new YamlException(start.Start, start.End, "CSF value does not contain value.")
+            ? throw new YamlException(reader.Start, reader.End, "CSF value does not contain value.")
             : new(value, extra);
     }
 
-    /// <inheritdoc/>
-    public override void Write(IEmitter emitter, CsfValue value, ObjectSerializer serializer, YamlSerializerOptions options)
+    private static CsfValue? ReadScalar(YamlReader reader)
     {
-        if (value.Extra is not null)
-        {
-            emitter.Emit(new MappingStart());
-            emitter.Emit(new Scalar("value"));
-            WriteValue(emitter, value.Value);
-            emitter.Emit(new Scalar("extra"));
-            emitter.Emit(new Scalar(value.Extra));
-            emitter.Emit(new MappingEnd());
-            return;
-        }
+        string value = reader.GetScalarValue();
+        var style = reader.ScalarStyle;
+        reader.Read();
 
-        WriteValue(emitter, value.Value);
+        return value == "null" && style is ScalarStyle.Plain
+            ? null
+            : new(value, null);
     }
 
-    private static void WriteValue(IEmitter emitter, string value)
+    private static CsfValue ReadMapping(YamlReader reader)
     {
-        if (value.Contains('\r') || value.Contains('\n'))
+        reader.Read();
+
+        if (reader.TokenType is YamlTokenType.EndMapping)
         {
-            emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, value, ScalarStyle.Literal, true, true));
-            return;
+            reader.Read();
+            throw new YamlException(reader.Start, reader.End, "CSF value does not contain value.");
         }
 
-        if (double.TryParse(value, CultureInfo.InvariantCulture, out _))
-        {
-            emitter.Emit(new Scalar(AnchorName.Empty, TagName.Empty, value, ScalarStyle.SingleQuoted, true, true));
-            return;
-        }
+        string firstKey = reader.GetScalarValue();
+        reader.Read();
 
-        emitter.Emit(new Scalar(value));
+        return ReadPair(reader, firstKey);
     }
 }

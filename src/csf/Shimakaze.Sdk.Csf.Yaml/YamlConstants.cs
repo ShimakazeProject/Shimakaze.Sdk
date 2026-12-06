@@ -6,23 +6,6 @@ namespace Shimakaze.Sdk.Csf.Yaml;
 internal static class YamlConstants
 {
     /// <summary>
-    /// LanguageList.
-    /// </summary>
-    public static readonly List<string> LanguageList =
-    [
-        "en_US",
-        "en_UK",
-        "de",
-        "fr",
-        "es",
-        "it",
-        "jp",
-        "Jabberwockie",
-        "kr",
-        "zh",
-    ];
-
-    /// <summary>
     /// SchemaUrls.
     /// </summary>
     public static class SchemaUrls
@@ -32,6 +15,9 @@ internal static class YamlConstants
         /// </summary>
         public const string BASEURL = "https://schema.shimakaze.org";
 
+        /// <summary>
+        /// V1.
+        /// </summary>
         public static class V1
         {
             /// <summary>
