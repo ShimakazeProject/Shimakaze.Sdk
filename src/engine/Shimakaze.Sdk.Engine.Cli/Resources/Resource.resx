@@ -150,6 +150,15 @@
   <data name="Command.Csf.Merge.OutputFormat.Description" xml:space="preserve">
     <value>合并后的字符串表文件格式</value>
   </data>
+  <data name="Command.Csf.SafeYaml.Description" xml:space="preserve">
+    <value>将文本文件转换为 YAML 安全转义文本</value>
+  </data>
+  <data name="Command.Csf.SafeYaml.Input.Description" xml:space="preserve">
+    <value>要转换的输入文件</value>
+  </data>
+  <data name="Command.Csf.SafeYaml.Output.Description" xml:space="preserve">
+    <value>输出文件路径。默认为输入文件名加上 .safe.yaml 扩展名。</value>
+  </data>
   <data name="Command.Description" xml:space="preserve">
     <value>Shimakaze.Sdk 实用工具集</value>
   </data>

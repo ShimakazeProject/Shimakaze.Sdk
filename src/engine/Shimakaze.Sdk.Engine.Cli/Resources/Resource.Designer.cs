@@ -160,6 +160,33 @@ namespace Shimakaze.Sdk.Engine.Cli.Resources {
         }
         
         /// <summary>
+        ///   查找类似 将文本文件转换为 YAML 安全转义文本 的本地化字符串。
+        /// </summary>
+        internal static string Command_Csf_SafeYaml_Description {
+            get {
+                return ResourceManager.GetString("Command.Csf.SafeYaml.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 要转换的输入文件 的本地化字符串。
+        /// </summary>
+        internal static string Command_Csf_SafeYaml_Input_Description {
+            get {
+                return ResourceManager.GetString("Command.Csf.SafeYaml.Input.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 输出文件路径。默认为输入文件名加上 .safe.yaml 扩展名。 的本地化字符串。
+        /// </summary>
+        internal static string Command_Csf_SafeYaml_Output_Description {
+            get {
+                return ResourceManager.GetString("Command.Csf.SafeYaml.Output.Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Shimakaze.Sdk 实用工具集 的本地化字符串。
         /// </summary>
         internal static string Command_Description {
