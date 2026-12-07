@@ -16,9 +16,9 @@
       },
       "Vecc.YamlDotNet.Analyzers.StaticGenerator": {
         "type": "Direct",
-        "requested": "[18.1.0, )",
-        "resolved": "18.1.0",
-        "contentHash": "LCS3M8xDJUoeSkKCi8i7mN/L0ODIrxLfF1Qy+PgkpxScBx1GLntgb+grV8f2byKnjoRwybJDc00nqEfvw4fX4g=="
+        "requested": "[18.1.1, )",
+        "resolved": "18.1.1",
+        "contentHash": "kLHw8ynowCGgyg/raM8hAtldH3fPCer3YrODbW1pm6DAKFYqBq07iWu5/wWiRCbA+ytoD67jmBsY/IJYg2p4Kg=="
       },
       "YamlDotNet": {
         "type": "Direct",
