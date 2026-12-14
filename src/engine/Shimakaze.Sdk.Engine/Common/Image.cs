@@ -66,7 +66,7 @@ public abstract record class Image(int Width, int Height)
             bytes[offset + 3] = pixel.A;
         }
 
-        using var stream = File.OpenWrite(path);
+        using var stream = File.Create(path);
         var writer = new StbImageWriteSharp.ImageWriter();
         writer.WritePng(bytes, image.Width, image.Height, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, stream);
     }
