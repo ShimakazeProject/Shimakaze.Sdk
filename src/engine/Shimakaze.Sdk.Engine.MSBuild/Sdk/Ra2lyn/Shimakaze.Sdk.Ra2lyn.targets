@@ -32,13 +32,18 @@
           Inputs="@(IniCompile);@(IniRuleFile)"
           Outputs="@(IniCompile->'$(IniOutputDirectory)%(RecursiveDir)%(Filename).ini')">
 
+    <ItemGroup Condition="'$(IniSuppressBaseDiagnostics)' == 'true'">
+      <IniSuppressDiagnostics Include="@(IniCompile)" Condition="'%(IniCompile.Base)' == 'true' or '%(IniCompile.Base)' == 'True'" />
+    </ItemGroup>
+
     <Shimakaze.Sdk.Engine.MSBuild.Ra2lynCompiler
         Sources="@(IniCompile)"
         RuleFiles="@(IniRuleFile)"
         OutputPath="$(IniOutputDirectory)"
         TreeShaking="$(IniEnableTreeShaking)"
         ValidationMode="$(IniValidationMode)"
-        GroupOutputNames="@(IniTarget)">
+        GroupOutputNames="@(IniTarget)"
+        SuppressDiagnostics="@(IniSuppressDiagnostics)">
       <Output TaskParameter="OutputFiles" ItemName="IniCompiledResource" />
     </Shimakaze.Sdk.Engine.MSBuild.Ra2lynCompiler>
 

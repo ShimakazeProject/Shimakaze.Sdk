@@ -55,6 +55,11 @@ public sealed class Ra2lynCompiler : Task
     public ITaskItem[] GroupOutputNames { get; set; } = [];
 
     /// <summary>
+    /// 需要静默全部诊断的 INI 文件列表（可选）。
+    /// </summary>
+    public ITaskItem[] SuppressDiagnostics { get; set; } = [];
+
+    /// <summary>
     /// 写出的文件列表。
     /// </summary>
     [Output]
@@ -112,9 +117,13 @@ public sealed class Ra2lynCompiler : Task
             return false;
         }
 
-        LogDiagnostics(result);
+        HashSet<string> suppressedPaths = new(
+            SuppressDiagnostics.Select(static item => item.GetMetadata("FullPath")),
+            StringComparer.OrdinalIgnoreCase);
 
-        if (result.HasError)
+        bool hasError = LogDiagnostics(result, suppressedPaths);
+
+        if (hasError)
         {
             return false;
         }
@@ -123,8 +132,9 @@ public sealed class Ra2lynCompiler : Task
         return true;
     }
 
-    private void LogDiagnostics(Ra2lynCompileResult result)
+    private bool LogDiagnostics(Ra2lynCompileResult result, HashSet<string> suppressedPaths)
     {
+        bool hasError = false;
         foreach (var diagnostic in result.Diagnostics)
         {
             string file = string.Empty;
@@ -133,6 +143,11 @@ public sealed class Ra2lynCompiler : Task
 
             if (diagnostic.Span.Path is { } path)
             {
+                if (suppressedPaths.Contains(path))
+                {
+                    continue;
+                }
+
                 file = path;
                 SourceFile? source = result.Sources.FirstOrDefault(
                     item => string.Equals(item.Path, path, StringComparison.Ordinal));
@@ -147,6 +162,7 @@ public sealed class Ra2lynCompiler : Task
             switch (diagnostic.Severity)
             {
                 case DiagnosticSeverity.Error:
+                    hasError = true;
                     Log.LogError(
                         "Ra2lyn",
                         diagnostic.Code,
@@ -181,5 +197,6 @@ public sealed class Ra2lynCompiler : Task
                     break;
             }
         }
+        return hasError;
     }
 }

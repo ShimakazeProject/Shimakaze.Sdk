@@ -17,6 +17,7 @@
     <IniCompile Condition="'$(IniCompile)' == ''">true</IniCompile>
     <IniEnableTreeShaking Condition="'$(IniEnableTreeShaking)' == ''">false</IniEnableTreeShaking>
     <IniValidationMode Condition="'$(IniValidationMode)' == ''">Loose</IniValidationMode>
+    <IniSuppressBaseDiagnostics Condition="'$(IniSuppressBaseDiagnostics)' == ''">true</IniSuppressBaseDiagnostics>
   </PropertyGroup>
 
   <!--
