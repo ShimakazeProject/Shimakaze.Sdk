@@ -19,9 +19,9 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
       },
       "XenoAtom.Terminal.UI": {
         "type": "Direct",
@@ -127,7 +127,7 @@
         "type": "Project",
         "dependencies": {
           "Shimakaze.Sdk.Csf": "[1.0.0, )",
-          "Vecc.YamlDotNet.Analyzers.StaticGenerator": "[18.1.0, )",
+          "Vecc.YamlDotNet.Analyzers.StaticGenerator": "[18.1.1, )",
           "YamlDotNet": "[18.1.0, )"
         }
       },
@@ -208,9 +208,9 @@
       },
       "Vecc.YamlDotNet.Analyzers.StaticGenerator": {
         "type": "CentralTransitive",
-        "requested": "[18.1.0, )",
-        "resolved": "18.1.0",
-        "contentHash": "LCS3M8xDJUoeSkKCi8i7mN/L0ODIrxLfF1Qy+PgkpxScBx1GLntgb+grV8f2byKnjoRwybJDc00nqEfvw4fX4g=="
+        "requested": "[18.1.1, )",
+        "resolved": "18.1.1",
+        "contentHash": "kLHw8ynowCGgyg/raM8hAtldH3fPCer3YrODbW1pm6DAKFYqBq07iWu5/wWiRCbA+ytoD67jmBsY/IJYg2p4Kg=="
       },
       "YamlDotNet": {
         "type": "CentralTransitive",
