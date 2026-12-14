@@ -80,37 +80,45 @@ public abstract class PcxImage(PcxHeader metadata)
             case 24:
                 {
                     Pcx24BitsImage image = new(header);
-                    byte[] source = new byte[header.SizeOfBody * 3];
-                    using PcxRLEStream rle = new(input, true);
-                    rle.ReadExactly(source);
-
-                    // 缓存
-                    int _3TimesWidth = header.Width * 3;
-                    int r = header.BytesPerPlaneLine * 0;
-                    int g = header.BytesPerPlaneLine * 1;
-                    int b = header.BytesPerPlaneLine * 2;
-                    int a = header.BytesPerPlaneLine * 3;
-                    unsafe
+                    int sourceLength = header.SizeOfBody * 3;
+                    byte[] source = System.Buffers.ArrayPool<byte>.Shared.Rent(sourceLength);
+                    try
                     {
-                        fixed (PaletteColor* pt = image.Pixels.Span)
-                        fixed (byte* ps = source)
+                        using PcxRLEStream rle = new(input, true);
+                        rle.ReadExactly(source.AsSpan(0, sourceLength));
+
+                        // 缓存
+                        int _3TimesWidth = header.Width * 3;
+                        int r = header.BytesPerPlaneLine * 0;
+                        int g = header.BytesPerPlaneLine * 1;
+                        int b = header.BytesPerPlaneLine * 2;
+                        int a = header.BytesPerPlaneLine * 3;
+                        unsafe
                         {
-                            byte* p = (byte*)pt;
-                            for (int y = 0; y < image.Height; y++)
+                            fixed (PaletteColor* pt = image.Pixels.Span)
+                            fixed (byte* ps = source)
                             {
-                                int sy = y * _3TimesWidth;
-                                for (int x = 0; x < image.Width; x++)
+                                byte* p = (byte*)pt;
+                                for (int y = 0; y < image.Height; y++)
                                 {
-                                    int si = sy + x;
-                                    *p = ps[si + r];
-                                    p++;
-                                    *p = ps[si + g];
-                                    p++;
-                                    *p = ps[si + b];
-                                    p++;
+                                    int sy = y * _3TimesWidth;
+                                    for (int x = 0; x < image.Width; x++)
+                                    {
+                                        int si = sy + x;
+                                        *p = ps[si + r];
+                                        p++;
+                                        *p = ps[si + g];
+                                        p++;
+                                        *p = ps[si + b];
+                                        p++;
+                                    }
                                 }
                             }
                         }
+                    }
+                    finally
+                    {
+                        System.Buffers.ArrayPool<byte>.Shared.Return(source);
                     }
                     return image;
                 }
