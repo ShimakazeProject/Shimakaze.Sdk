@@ -38,7 +38,7 @@
     不再根据 MSBuildRuntimeType / Environment.Version 判断，因为目标运行时已经固定。
   -->
   <PropertyGroup Condition="'$(ShimakazeSdkTasksDir)' == ''">
-    <ShimakazeSdkTasksDir>$(ShimakazeSdkPath)..\tasks\net10.0</ShimakazeSdkTasksDir>
+    <ShimakazeSdkTasksDir>$(ShimakazeSdkPath)..\tasks\net11.0</ShimakazeSdkTasksDir>
   </PropertyGroup>
 
   <!--
