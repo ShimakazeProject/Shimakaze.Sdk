@@ -54,21 +54,28 @@ public abstract record class Image(int Width, int Height)
     public void SaveTo(string path, string arguments = "")
     {
         var image = ToSoftware();
-        byte[] bytes = new byte[image.Width * image.Height * 4];
-
-        for (int i = 0; i < image.Pixels.Length; i++)
+        int byteCount = image.Width * image.Height * 4;
+        byte[] bytes = System.Buffers.ArrayPool<byte>.Shared.Rent(byteCount);
+        try
         {
-            var pixel = image.Pixels[i];
-            int offset = i * 4;
-            bytes[offset] = pixel.R;
-            bytes[offset + 1] = pixel.G;
-            bytes[offset + 2] = pixel.B;
-            bytes[offset + 3] = pixel.A;
-        }
+            for (int i = 0; i < image.Pixels.Length; i++)
+            {
+                var pixel = image.Pixels[i];
+                int offset = i * 4;
+                bytes[offset] = pixel.R;
+                bytes[offset + 1] = pixel.G;
+                bytes[offset + 2] = pixel.B;
+                bytes[offset + 3] = pixel.A;
+            }
 
-        using var stream = File.Create(path);
-        var writer = new StbImageWriteSharp.ImageWriter();
-        writer.WritePng(bytes, image.Width, image.Height, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, stream);
+            using var stream = File.Create(path);
+            var writer = new StbImageWriteSharp.ImageWriter();
+            writer.WritePng(bytes, image.Width, image.Height, StbImageWriteSharp.ColorComponents.RedGreenBlueAlpha, stream);
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<byte>.Shared.Return(bytes);
+        }
     }
 
     /// <summary>
