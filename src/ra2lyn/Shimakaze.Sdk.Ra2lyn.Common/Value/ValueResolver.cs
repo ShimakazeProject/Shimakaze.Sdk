@@ -107,7 +107,7 @@ public sealed class ValueResolver
     public const string NullConstant = "null";
 
     private const string DoubleColonSeparator = "::";
-    private const string DollarPrefix = "$";
+    private const string DollarPrefix = "#$";
 
     private readonly Dictionary<string, PropertyNode> _nodes = [with(StringComparer.OrdinalIgnoreCase)];
     private readonly List<PropertyNode> _nodeOrder = [];
@@ -332,7 +332,7 @@ public sealed class ValueResolver
             return string.Empty;
 
         // 上一层本身不含 `$`：原样就是当前值。
-        if (raw.IndexOf('$', StringComparison.Ordinal) < 0)
+        if (raw.IndexOf(DollarPrefix, StringComparison.Ordinal) < 0)
             return raw;
 
         // 上一层含变量：按它自己的上下文（historyIndex = previousIndex）再求值一次。

@@ -80,7 +80,7 @@ public sealed record class ValueSegment(VariableReference? Reference, string? Te
 /// </remarks>
 public static class VariableReferenceParser
 {
-    private const char Marker = '$';
+    private const string Marker = "#$";
     private const char OpenBrace = '{';
     private const char CloseBrace = '}';
 
@@ -126,7 +126,7 @@ public static class VariableReferenceParser
         int index = 0;
         while (index < value.Length)
         {
-            if (value[index] is not Marker)
+            if (index + 1 >= value.Length || value[index] != '#' || value[index + 1] != '$')
             {
                 index++;
                 continue;
@@ -135,16 +135,17 @@ public static class VariableReferenceParser
             if (literalStart < index)
                 result.Add(new(null, value[literalStart..index], literalStart, index));
 
-            if (index + 1 >= value.Length)
+            int afterMarker = index + Marker.Length;
+            if (afterMarker >= value.Length)
             {
-                // `$` 在行尾：按 §3.5.5 是裸占位符，不是错误。
-                result.Add(new(new(VariableReferenceKind.CurrentValuePlaceholder, index, index + 1, null), null, index, index + 1));
-                index++;
+                // `#$` 在行尾：按 §3.5.5 是裸占位符，不是错误。
+                result.Add(new(new(VariableReferenceKind.CurrentValuePlaceholder, index, afterMarker, null), null, index, afterMarker));
+                index = afterMarker;
                 literalStart = index;
                 continue;
             }
 
-            char next = value[index + 1];
+            char next = value[afterMarker];
             if (next is OpenBrace)
             {
                 if (TryParseBraced(value, index, out var braced, out error, out errorOffset, out errorLength) is false)
@@ -161,15 +162,15 @@ public static class VariableReferenceParser
 
             if (IsWordCharacter(next) is false)
             {
-                // 裸占位符：`$` 后面是 `,` / `=` / `;` / 空格 等（TODO.md §3.5.5）。
-                result.Add(new(new(VariableReferenceKind.CurrentValuePlaceholder, index, index + 1, null), null, index, index + 1));
-                index++;
+                // 裸占位符：`#$` 后面是 `,` / `=` / `;` / 空格 等（TODO.md §3.5.5）。
+                result.Add(new(new(VariableReferenceKind.CurrentValuePlaceholder, index, afterMarker, null), null, index, afterMarker));
+                index = afterMarker;
                 literalStart = index;
                 continue;
             }
 
-            int end = ScanVariableExpression(value, index + 1);
-            string expression = value[(index + 1)..end];
+            int end = ScanVariableExpression(value, afterMarker);
+            string expression = value[afterMarker..end];
             result.Add(new(new(VariableReferenceKind.Variable, index, end, expression), null, index, end));
             index = end;
             literalStart = index;
@@ -191,7 +192,7 @@ public static class VariableReferenceParser
     /// </remarks>
     public static bool IsWordCharacter(char value)
         => value is not (',' or '=' or ';' or '[' or ']' or '(' or ')' or '{' or '}' or '"'
-            or '\'' or ':' or '.' or Marker or '#' or '\t' or ' ')
+            or '\'' or ':' or '.' or '$' or '#' or '\t' or ' ')
         && char.IsWhiteSpace(value) is false;
 
     /// <summary>
@@ -332,11 +333,11 @@ public static class VariableReferenceParser
         out int errorLength)
     {
         reference = null;
-        int openIndex = dollarIndex + 1;
+        int openIndex = dollarIndex + Marker.Length;
         int closeIndex = value.IndexOf(CloseBrace, openIndex + 1);
 
         errorOffset = dollarIndex;
-        errorLength = Math.Min(value.Length - dollarIndex, 2);
+        errorLength = Math.Min(value.Length - dollarIndex, Marker.Length + 1);
 
         if (closeIndex < 0)
         {
