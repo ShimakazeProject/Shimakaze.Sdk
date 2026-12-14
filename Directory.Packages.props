@@ -17,6 +17,6 @@
     <PackageVersion Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.0" />
     <PackageVersion Include="XenoAtom.Terminal.UI" Version="3.12.0" />
     <PackageVersion Include="XenoAtom.Terminal.UI.Graphics" Version="3.12.0" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
   </ItemGroup>
 </Project>
