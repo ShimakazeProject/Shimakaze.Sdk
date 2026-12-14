@@ -102,6 +102,9 @@ public sealed class Ra2lynCompiler : Task
                 static item => item.ItemSpec,
                 static item => item.GetMetadata("TargetName"),
                 StringComparer.OrdinalIgnoreCase),
+            SuppressedDiagnosticFiles = new HashSet<string>(
+                SuppressDiagnostics.Select(static item => item.GetMetadata("FullPath")),
+                StringComparer.OrdinalIgnoreCase),
         };
 
         Ra2lynCompileResult result;

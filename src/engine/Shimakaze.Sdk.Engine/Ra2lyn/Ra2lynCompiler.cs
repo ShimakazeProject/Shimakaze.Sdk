@@ -71,7 +71,9 @@ public sealed class Ra2lynCompiler
         compilation.AddAnalysis(context => RunAnalyzers(context, rules, options));
 
         CompilationResult compilationResult = compilation.Run(cancellationToken);
-        IReadOnlyList<Diagnostic> diagnostics = compilationResult.Diagnostics;
+        IReadOnlyList<Diagnostic> diagnostics = options.SuppressedDiagnosticFiles.Count is 0
+            ? compilationResult.Diagnostics
+            : [.. compilationResult.Diagnostics.Where(d => d.Span.Path is null || !options.SuppressedDiagnosticFiles.Contains(d.Span.Path))];
         if (diagnostics.Any(static diagnostic => diagnostic.IsError))
             return new() { Diagnostics = diagnostics, Sources = sourceFiles, FilePaths = [] };
 
@@ -240,4 +242,10 @@ public sealed record class Ra2lynCompileOptions
     /// </summary>
     public IReadOnlyDictionary<string, string> GroupOutputNames { get; init; }
         = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 需要静默全部诊断的源文件路径集合。
+    /// </summary>
+    public IReadOnlySet<string> SuppressedDiagnosticFiles { get; init; }
+        = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 }
