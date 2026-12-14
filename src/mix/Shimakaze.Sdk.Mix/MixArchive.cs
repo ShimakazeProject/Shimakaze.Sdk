@@ -91,46 +91,55 @@ public sealed class MixArchive : IDisposable, IAsyncDisposable
     {
         var flag = MixTag.NONE;
         bool isEncrypted = false;
+        BlowfishStream? decryptedStream = null;
 
-        using var decryptedStream = new Func<BlowfishStream?>(() =>
+        if (!_hasNoFlag)
         {
-            if (_hasNoFlag)
-                return null;
-
             _stream.Read(out flag);
-            if (!flag.HasFlag(MixTag.ENCRYPTED))
-                return null;
+            if (flag.HasFlag(MixTag.ENCRYPTED))
+            {
+                isEncrypted = true;
+                Span<byte> keySource = stackalloc byte[80];
+                _stream.ReadExactly(keySource);
 
-            isEncrypted = true;
-            Span<byte> keySource = stackalloc byte[80];
-            _stream.ReadExactly(keySource);
+                Span<byte> key = stackalloc byte[56];
+                WSKey.Decrypt(keySource, key);
 
-            Span<byte> key = stackalloc byte[56];
-            WSKey.Decrypt(keySource, key);
+                decryptedStream = new BlowfishStream(_stream, key, true);
+            }
+        }
 
-            return new BlowfishStream(_stream, key, true);
-        })();
+        using (decryptedStream)
+        {
+            var stream = decryptedStream ?? _stream;
 
-        var stream = decryptedStream ?? _stream;
+            stream.Read(out MixMetadata info);
 
-        stream.Read(out MixMetadata info);
+            int flagSize = _hasNoFlag ? 0 : sizeof(MixTag);
+            int keySize = isEncrypted ? 80 : 0;
 
-        int flagSize = _hasNoFlag ? 0 : sizeof(MixTag);
-        int keySize = isEncrypted ? 80 : 0;
+            int tableSize = 6 + 12 * info.Files;
+            int tableAligned = isEncrypted
+                ? ((tableSize + 7) & ~7)
+                : tableSize;
 
-        int tableSize = 6 + 12 * info.Files;
-        int tableAligned = isEncrypted
-            ? ((tableSize + 7) & ~7)
-            : tableSize;
+            int bodyOffset = flagSize + keySize + tableAligned;
 
-        int bodyOffset = flagSize + keySize + tableAligned;
-
-        var entries = GC.AllocateUninitializedArray<MixEntry>(info.Files);
-        stream.Read(entries);
-        _entries.Clear();
-        _entries.EnsureCapacity(entries.Length);
-        foreach (ref readonly var item in entries.AsSpan())
-            _entries.Add(new MixArchiveEntry(this, _stream, _streamStart + bodyOffset, null, item));
+            var entries = System.Buffers.ArrayPool<MixEntry>.Shared.Rent(info.Files);
+            try
+            {
+                var entrySpan = entries.AsSpan(0, info.Files);
+                stream.Read(entrySpan);
+                _entries.Clear();
+                _entries.EnsureCapacity(info.Files);
+                foreach (ref readonly var item in entrySpan)
+                    _entries.Add(new MixArchiveEntry(this, _stream, _streamStart + bodyOffset, null, item));
+            }
+            finally
+            {
+                System.Buffers.ArrayPool<MixEntry>.Shared.Return(entries);
+            }
+        }
     }
 
     /// <summary>
