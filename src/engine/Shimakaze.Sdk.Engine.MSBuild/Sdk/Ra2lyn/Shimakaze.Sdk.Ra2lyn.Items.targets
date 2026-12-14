@@ -11,13 +11,13 @@
     Group 元数据指定编译组名，由 IniCompile 任务在编译时按组分组。
   -->
   <ItemGroup Condition="'$(UseDefaultInclude)' == 'true'">
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.ai" Group="ai" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.art" Group="art" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.eva" Group="eva" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.rule" Group="rule" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.sound" Group="sound" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.theme" Group="theme" />
-    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.ui" Group="ui" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.ai" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="ai" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.art" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="art" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.eva" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="eva" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.rule" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="rule" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.sound" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="sound" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.theme" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="theme" />
+    <IniCompile Include="$(MSBuildProjectDirectory)\**\*.ui" Exclude="$(BaseIntermediateOutputPath)**;$(BaseOutputPath)**;$(OutputPath)**" Group="ui" />
   </ItemGroup>
 
   <!--
