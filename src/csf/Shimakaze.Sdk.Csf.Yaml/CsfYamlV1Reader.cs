@@ -12,12 +12,10 @@ public static class CsfYamlV1Reader
     /// 从文本流读取 CSF 数据
     /// </summary>
     /// <param name="reader"></param>
-    /// <param name="options"></param>
     /// <returns></returns>
-    public static CsfData Read(TextReader reader, YamlSerializerOptions? options = default)
+    public static CsfData Read(TextReader reader)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        options ??= CsfYamlV1Defaults.Options;
 
         var stream = YamlStream.Load(reader);
 
@@ -34,8 +32,8 @@ public static class CsfYamlV1Reader
         var dataNode = stream[1].Contents
             ?? throw new YamlException(Mark.Empty, Mark.Empty, "CSF YAML data document is empty.");
 
-        var metadata = headNode.ToObject<CsfMetadata>(options);
-        var labels = dataNode.ToObject<List<CsfLabel>>(options) ?? [];
+        var metadata = headNode.ToObject<CsfMetadata>(CsfYamlV1YamlSerializerContext.Default.Options);
+        var labels = dataNode.ToObject<List<CsfLabel>>(CsfYamlV1YamlSerializerContext.Default.Options) ?? [];
 
         var result = new CsfData(metadata, labels);
         result.UpdateMetadataCount();
@@ -47,11 +45,10 @@ public static class CsfYamlV1Reader
     /// 从文本流读取 CSF 数据
     /// </summary>
     /// <param name="stream"></param>
-    /// <param name="options"></param>
     /// <returns></returns>
-    public static CsfData Read(Stream stream, YamlSerializerOptions? options = default)
+    public static CsfData Read(Stream stream)
     {
         using StreamReader reader = new(stream, leaveOpen: true);
-        return Read(reader, options);
+        return Read(reader);
     }
 }

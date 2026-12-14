@@ -13,21 +13,19 @@ public static class CsfYamlV1Writer
     /// </summary>
     /// <param name="writer"></param>
     /// <param name="value"></param>
-    /// <param name="options"></param>
-    public static void Write(TextWriter writer, CsfData value, YamlSerializerOptions? options = default)
+    public static void Write(TextWriter writer, CsfData value)
     {
         ArgumentNullException.ThrowIfNull(writer);
-        options ??= CsfYamlV1Defaults.Options;
 
-        var data = YamlNode.FromObject(value.Labels, options, typeof(List<CsfLabel>));
+        var data = YamlNode.FromObject(value.Labels, CsfYamlV1YamlSerializerContext.Default.Options, typeof(List<CsfLabel>));
 
         PreferPlainKeys(data);
 
-        writer.Write($"# yaml-language-server: $schema={YamlConstants.SchemaUrls.V1.Head}\n");
-        YamlSerializer.Serialize(writer, value.Metadata, options);
+        writer.WriteLine($"# yaml-language-server: $schema={YamlConstants.SchemaUrls.V1.Head}");
+        YamlSerializer.Serialize(writer, value.Metadata, CsfYamlV1YamlSerializerContext.Default.CsfMetadata);
 
-        writer.Write("---\n");
-        writer.Write($"# yaml-language-server: $schema={YamlConstants.SchemaUrls.V1.Data}\n");
+        writer.WriteLine("---");
+        writer.WriteLine($"# yaml-language-server: $schema={YamlConstants.SchemaUrls.V1.Data}");
         data.WriteTo(writer, true);
     }
 
@@ -36,11 +34,10 @@ public static class CsfYamlV1Writer
     /// </summary>
     /// <param name="stream"></param>
     /// <param name="value"></param>
-    /// <param name="options"></param>
-    public static void Write(Stream stream, CsfData value, YamlSerializerOptions? options = default)
+    public static void Write(Stream stream, CsfData value)
     {
         using StreamWriter writer = new(stream, leaveOpen: true);
-        Write(writer, value, options);
+        Write(writer, value);
     }
 
     /// <summary>
