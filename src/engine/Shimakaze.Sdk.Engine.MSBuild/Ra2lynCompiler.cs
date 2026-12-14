@@ -105,6 +105,12 @@ public sealed class Ra2lynCompiler : Task
             SuppressedDiagnosticFiles = new HashSet<string>(
                 SuppressDiagnostics.Select(static item => item.GetMetadata("FullPath")),
                 StringComparer.OrdinalIgnoreCase),
+            SourceGroups = Sources
+                .Where(static item => !string.IsNullOrWhiteSpace(item.GetMetadata("Group")))
+                .ToDictionary(
+                    static item => item.GetMetadata("FullPath"),
+                    static item => item.GetMetadata("Group"),
+                    StringComparer.OrdinalIgnoreCase),
         };
 
         Ra2lynCompileResult result;

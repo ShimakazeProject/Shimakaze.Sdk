@@ -56,7 +56,10 @@ public sealed class Ra2lynCompiler
             SourceFile file = new(source.FullName, text);
             sourceFiles.Add(file);
 
-            string group = options.Group ?? GetGroupName(source);
+            string group = options.SourceGroups.TryGetValue(source.FullName, out string? explicitGroup)
+                && !string.IsNullOrWhiteSpace(explicitGroup)
+                ? explicitGroup
+                : options.Group ?? GetGroupName(source);
             compilation.Add(_frontend.Parse(file, group, new IniParseOptions { Defines = options.Defines }));
         }
 
@@ -248,4 +251,10 @@ public sealed record class Ra2lynCompileOptions
     /// </summary>
     public IReadOnlySet<string> SuppressedDiagnosticFiles { get; init; }
         = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 源文件路径 → 分组名映射（优先级高于 <see cref="Group"/> 与扩展名推断）。
+    /// </summary>
+    public IReadOnlyDictionary<string, string> SourceGroups { get; init; }
+        = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
