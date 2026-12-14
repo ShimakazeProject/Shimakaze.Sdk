@@ -117,8 +117,7 @@
     覆盖 CoreCompile 为空操作（保留扩展点 TargetsTriggeredByCompilation），
     使“编译”这一步在纯打包项目中不产生任何输出。
   -->
-  <Target Name="CoreCompile"
-          DependsOnTargets="$(CoreBuildDependsOn)">
+  <Target Name="CoreCompile">
     <CallTarget Targets="$(TargetsTriggeredByCompilation)" Condition="'$(TargetsTriggeredByCompilation)' != ''" />
   </Target>
 
