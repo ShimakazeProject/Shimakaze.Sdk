@@ -16,9 +16,9 @@
       },
       "SharpYaml": {
         "type": "Direct",
-        "requested": "[3.18.0, )",
-        "resolved": "3.18.0",
-        "contentHash": "UKnmu8eacY4SL5CGZKeIirF0JTFNG+861MffpiwnAreJmqXHhqT0t5KcnrJ+uCiWpjVh7jmBj6eyGump7jfzGg=="
+        "requested": "[3.19.1, )",
+        "resolved": "3.19.1",
+        "contentHash": "MdxiiKzjX9mQJe+x9FvGOwoLpQoU+i4kSIvmtkejYvR7fvOm/anGP+KBgM/qJXm47yRxcuG2Ziw/bCINOJr51g=="
       },
       "shimakaze.sdk.csf": {
         "type": "Project"
