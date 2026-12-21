@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="SharpYaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Shimakaze.Sdk.Ra2lyn.Analyzer.Common\Shimakaze.Sdk.Ra2lyn.Analyzer.Common.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "IDisposableAnalyzers": {
+        "type": "Direct",
+        "requested": "[4.0.8, )",
+        "resolved": "4.0.8",
+        "contentHash": "vNi4NMG0CcJyjXxiNDcQ21FwV/whM9o9OEZKD+oP7tuxAqFEzX/x5OhC3OZJqW/w+8GOtCmJPBquYgMWgz0rfQ=="
+      },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
+      },
+      "SharpYaml": {
+        "type": "Direct",
+        "requested": "[3.19.1, )",
+        "resolved": "3.19.1",
+        "contentHash": "MdxiiKzjX9mQJe+x9FvGOwoLpQoU+i4kSIvmtkejYvR7fvOm/anGP+KBgM/qJXm47yRxcuG2Ziw/bCINOJr51g=="
+      },
+      "shimakaze.sdk.ra2lyn.analyzer.common": {
+        "type": "Project",
+        "dependencies": {
+          "Shimakaze.Sdk.Ra2lyn.Common": "[1.0.0, )"
+        }
+      },
+      "shimakaze.sdk.ra2lyn.common": {
+        "type": "Project"
+      }
+    }
+  }
+}

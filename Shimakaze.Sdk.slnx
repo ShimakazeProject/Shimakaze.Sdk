@@ -22,6 +22,7 @@
     <Project Path="src/ra2lyn/Shimakaze.Sdk.Ra2lyn.Analyzer.IniRule/Shimakaze.Sdk.Ra2lyn.Analyzer.IniRule.csproj" />
     <Project Path="src/ra2lyn/Shimakaze.Sdk.Ra2lyn.Common/Shimakaze.Sdk.Ra2lyn.Common.csproj" />
     <Project Path="src/ra2lyn/Shimakaze.Sdk.Ra2lyn.Ini/Shimakaze.Sdk.Ra2lyn.Ini.csproj" />
+    <Project Path="src/ra2lyn/Shimakaze.Sdk.Ra2lyn.Rules.Compiler/Shimakaze.Sdk.Ra2lyn.Rules.Compiler.csproj" />
   </Folder>
   <Folder Name="/map/">
     <Project Path="src/map/Shimakaze.Sdk.Map/Shimakaze.Sdk.Map.csproj" />
