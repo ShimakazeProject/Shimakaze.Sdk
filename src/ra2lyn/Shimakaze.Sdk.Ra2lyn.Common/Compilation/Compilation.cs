@@ -111,6 +111,7 @@ public sealed class Compilation(CompilationOptions options)
         [
             new SymbolizerPass(),
             new MergePass(),
+            new InheritanceExpansionPass(),
             new TemplateExpansionPass(),
             new ValueResolutionPass(),
             new NullCleanupPass(),

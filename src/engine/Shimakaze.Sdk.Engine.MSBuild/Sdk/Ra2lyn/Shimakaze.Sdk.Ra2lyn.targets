@@ -28,9 +28,7 @@
   -->
   <Target Name="IniCompile"
           BeforeTargets="CoreCompile"
-          Condition="'$(IniCompile)' == 'true' AND '@(IniCompile)' != ''"
-          Inputs="@(IniCompile);@(IniRuleFile)"
-          Outputs="@(IniCompile->'$(IniOutputDirectory)%(RecursiveDir)%(Filename).ini')">
+          Condition="'$(IniCompile)' == 'true' AND '@(IniCompile)' != ''">
 
     <ItemGroup Condition="'$(IniSuppressBaseDiagnostics)' == 'true'">
       <IniSuppressDiagnostics Include="@(IniCompile)" Condition="'%(IniCompile.Base)' == 'true' or '%(IniCompile.Base)' == 'True'" />
@@ -47,9 +45,9 @@
       <Output TaskParameter="OutputFiles" ItemName="IniCompiledResource" />
     </Shimakaze.Sdk.Engine.MSBuild.Ra2lynCompiler>
 
-    <!-- 把产物作为 Content 复制到输出目录（PreserveNewest）。 -->
+    <!-- 记录产物以便 Clean 清理；产物已直接输出到 IniOutputDirectory，无需再作为 Content 复制。 -->
     <ItemGroup>
-      <Content Include="@(IniCompiledResource)" CopyToOutputDirectory="PreserveNewest" />
+      <FileWrites Include="@(IniCompiledResource)" />
     </ItemGroup>
   </Target>
 

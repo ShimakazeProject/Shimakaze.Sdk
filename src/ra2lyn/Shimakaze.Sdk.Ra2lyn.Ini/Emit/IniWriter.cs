@@ -79,21 +79,7 @@ public sealed class IniWriter : IEmitter
     /// </summary>
     private static void WriteEntity(StringBuilder builder, EntityModel entity, string newLine)
     {
-        builder.Append('[').Append(entity.Name).Append(']');
-
-        if (entity.BaseNames.Count is not 0)
-        {
-            builder.Append(':');
-            for (int index = 0; index < entity.BaseNames.Count; index++)
-            {
-                if (index is not 0)
-                    builder.Append(',');
-
-                builder.Append('[').Append(entity.BaseNames[index]).Append(']');
-            }
-        }
-
-        builder.Append(newLine);
+        builder.Append('[').Append(entity.Name).Append(']').Append(newLine);
 
         foreach (var property in entity.Properties)
             builder.Append(property.Key).Append('=').Append(property.Value).Append(newLine);

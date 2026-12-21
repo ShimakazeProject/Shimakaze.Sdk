@@ -103,7 +103,7 @@ public sealed class Ra2lynCompiler
         foreach ((string fileName, string content) in emitResult.Files)
         {
             string path = Path.Combine(outputDirectory.FullName, fileName);
-            await File.WriteAllTextAsync(path, content, Encoding.UTF8, cancellationToken);
+            await File.WriteAllTextAsync(path, content, new UTF8Encoding(false), cancellationToken);
             writtenPaths.Add(path);
         }
 
