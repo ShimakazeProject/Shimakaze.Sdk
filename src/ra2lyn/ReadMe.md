@@ -8,8 +8,9 @@
 |---|---|---|
 | `Shimakaze.Sdk.Ra2lyn.Common` | 内核 | 源位置与诊断、IR（节/组/键/简单值或引用值）、合并、编译驱动、发射契约 |
 | `Shimakaze.Sdk.Ra2lyn.Ini` | 前端 | INI 词法、语法树、语法诊断、AST → IR 降级、INI 发射器 |
-| `Shimakaze.Sdk.Ra2lyn.Analyzer.Common` | 分析层 | 规则 XML、类型系统、语义注解、分类/引用/发现/可达性分析器、分析运行器 |
+| `Shimakaze.Sdk.Ra2lyn.Analyzer.Common` | 分析层 | 规则 JSON（`RuleBundle` / `RuleBundleLoader`）、类型系统、语义注解、分类/引用/发现/可达性分析器、分析运行器 |
 | `Shimakaze.Sdk.Ra2lyn.Analyzer.IniRule` | 分析器 | 按节定义与键规则校验 INI 实体（`INI201`～`INI203`） |
+| `Shimakaze.Sdk.Ra2lyn.Rules.Compiler` | 规则编译 | 将 Standard v1 `INI Docs`（Markdown + YAML Frontmatter）编译为 `.ra2rules.json` 与 `.ra2docs.json` |
 
 依赖规则：
 
@@ -91,15 +92,14 @@ AnalyzerRunner.Run(model, options) ─▶ foreach analyzer: analyzer.Analyze(con
 - `EntitySemanticKind`：`Unknown` / `Registry` / `Global` / `EnumSection` / `Entity`；
   与类型名、可达性一起保存在 `SemanticAnnotations`，不写进实体模型。
 - `ReferenceGraph`：引用分析器的输出，供可达性分析与发射阶段使用。
-- `Rules`（`RuleSetReader.ReadFilesAsync(paths)` 读取 XML；`Include` 支持相对路径、递归与循环去重；
-  顶层 `<Type>` / `<Enum>` 登记到共享的 `default` 组）。
+- `Rules`（`RuleBundleLoader.ReadFilesAsync(paths, defines)` 基于 `System.Text.Json` Source Generator 读取 `.ra2rules.json`，按 `defines` 蕴含表与 `when` 表达式动态裁剪并投影到 `RuleSet`；共享类型/枚举登记到 `RuleSetLookup.DefaultGroupName`）。
 - `Types`（`TypeValidator` 校验 `int` / `float` / `percent` / `boolean` / `string`、列表、复合类型、枚举、
   外部验证器（`IExternalTypeValidator`）与未知类型兜底；`ValidationMode` 区分宽松与严格）。
 
 ### 3.4 编译驱动与发射契约
 
 - `Compilation(CompilationOptions).Add(FrontendResult).AddPass(...).AddAnalysis(...).Run()`：内核只内置合并 Pass。
-- `IEmitter.Emit(CompilationModel, EmitOptions)`；不支持的选项（如 `PreserveComments`）必须抛异常，禁止静默忽略。
+- `IEmitter.EmitAsync(CompilationModel, EmitOptions, Func<string, TextWriter>, CancellationToken)`：按输出文件名流式写出；不支持的选项（如 `PreserveComments`）必须抛异常，禁止静默忽略。
 - 发射器由消费者显式调用：`IniWriter` 在 `Ra2lyn.Ini`，内核不认识 INI 语法。
 
 ## 4. 前端（`Ra2lyn.Ini`）
@@ -131,8 +131,9 @@ AnalyzerRunner.Run(model, options) ─▶ foreach analyzer: analyzer.Analyze(con
 
 ## 5. 消费者
 
-- **CLI**：`Shimakaze.Sdk.Engine.Cli` 的 `ra2lyn build`（`ra2lyn` 可缩写为 `ini`）。
-  用法：`ra2lyn build --input a.ini [--input b.ini ...] [--rules x.xml ...] [--output dir] [--group g] [--defines A,B,C] [--tree-shaking]`。
+- **CLI**：`Shimakaze.Sdk.Engine.Cli` 的 `ra2lyn build`（`ra2lyn` 可缩写为 `ini`）与 `ra2lyn rules compile`。
+  - 编译 INI：`ra2lyn build --input a.ini [--input b.ini ...] [--rules vanilla.json --rules ares.json ...] [--output dir] [--group g] [--defines A,B,C] [--tree-shaking]`
+  - 编译规则：`ra2lyn rules compile --input "INI Docs" --output rules [--docs-output docs] [--indented]`
 - **MSBuild**：`Shimakaze.Sdk.Ra2lyn.props` / `.targets` 收集输入，并调用上述 CLI 完成编译。
 - 门面：`Shimakaze.Sdk.Engine.Ra2lyn.Ra2lynCompiler`，只使用前端、内核与分析层的公开类型。
 
