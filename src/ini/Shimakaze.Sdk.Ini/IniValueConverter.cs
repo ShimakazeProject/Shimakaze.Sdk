@@ -182,7 +182,7 @@ public sealed class IniBasicConverter : IniValueConverter
         var type = obj.GetType();
         var underlying = Nullable.GetUnderlyingType(type);
         if (underlying is not null)
-            type = underlying;
+            _ = underlying;
 
         // Use IConvertible.ToString(IFormatProvider) for consistent InvariantCulture formatting
         if (obj is IConvertible convertible)
