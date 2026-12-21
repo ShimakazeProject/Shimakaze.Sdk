@@ -19,18 +19,18 @@
       },
       "Microsoft.NET.ILLink.Tasks": {
         "type": "Direct",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "gK2aq4XvChj5kvozpPHrkfKkr7zc5Z4xoTrJb4GPZzDEPMlCk0TX632bwY3LsWcX2UVcVRQBBGzsBGC2lq6YhA=="
       },
       "XenoAtom.Terminal.UI": {
         "type": "Direct",
-        "requested": "[3.12.0, )",
-        "resolved": "3.12.0",
-        "contentHash": "xYATFMVpCZQT+yGxuwx4AU8ZYFqP4kS5SIbl2jCwfQbps/TbiD/NDDghMSZ1fBY1D1KSM3jzjDAIsFYzofoGeA==",
+        "requested": "[3.13.0, )",
+        "resolved": "3.13.0",
+        "contentHash": "/kILMHrG+48GSxjc4PxCKULrQWJD17LVwDVvQV2OwctWlWljcejc+SUWItDiaLVlzef8PfbTy+KzUgihI7NGrQ==",
         "dependencies": {
           "XenoAtom.Ansi": "1.7.1",
-          "XenoAtom.Terminal": "2.5.0"
+          "XenoAtom.Terminal": "2.7.0"
         }
       },
       "XenoAtom.Terminal.UI.Graphics": {
@@ -89,8 +89,8 @@
       },
       "XenoAtom.Terminal": {
         "type": "Transitive",
-        "resolved": "2.5.0",
-        "contentHash": "Y4Ty4VLsz5G52ovVdI9IDzLVg0hC3Qp/3YPaDg0CjQxbWSMnl4Fpy9NRucMPM7okjwZFqcxyQ3WiTbfeQP+PWg==",
+        "resolved": "2.7.0",
+        "contentHash": "6k/+5DZx+eO5x6iOEYOOClL+t+tp4mEpgHzPbzqf4fy/6LhySGhE+WevdsKldAl7jrotG85BbMsAxPrj4DEVYg==",
         "dependencies": {
           "XenoAtom.Ansi": "1.7.1"
         }
