@@ -1,18 +1,19 @@
 namespace Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Rules.Bundle;
 
 /// <summary>
-/// 规则包 JSON 读取器：加载 <c>.ra2rules.json</c>，按 <c>defines</c> 展开与 <c>when</c> 条件裁剪后投影为 <see cref="RuleSet"/>。
+/// 规则包 JSON 读取器：加载一个或多个规则包（如 <c>vanilla.json</c>、<c>ares.json</c>、<c>phobos.json</c>），
+/// 先汇总全部 <c>defines</c> 蕴含表并按 <c>when</c> 条件裁剪，再按顺序合并投影为 <see cref="RuleSet"/>。
 /// </summary>
 public static class RuleBundleLoader
 {
     /// <summary>
-    /// 同步读取单个 <c>.ra2rules.json</c> 文件。
+    /// 同步读取单个规则包 JSON 文件。
     /// </summary>
     public static RuleSet Read(string path, IReadOnlyList<string>? defines = null)
         => ReadFilesAsync([Path.GetFullPath(path)], defines).GetAwaiter().GetResult();
 
     /// <summary>
-    /// 依次读取多个 <c>.ra2rules.json</c> 文件并合并到同一个 <see cref="RuleSet"/>。
+    /// 依次读取多个规则包 JSON 文件，跨包汇总 <c>defines</c> 蕴含表后合并到同一个 <see cref="RuleSet"/>。
     /// </summary>
     public static async Task<RuleSet> ReadFilesAsync(
         IReadOnlyList<string> paths,
@@ -21,20 +22,37 @@ public static class RuleBundleLoader
     {
         ArgumentNullException.ThrowIfNull(paths);
 
-        RuleSet result = new();
+        List<RuleBundle> bundles = [with(paths.Count)];
         foreach (string path in paths)
         {
             await using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
             var bundle = await RuleBundleSerializer.DeserializeAsync(stream, cancellationToken);
             if (bundle is not null)
-                ApplyBundle(result, bundle, defines);
+                bundles.Add(bundle);
         }
 
-        return result;
+        return LoadBundles(bundles, defines);
     }
 
     /// <summary>
-    /// 将内存中的 <see cref="RuleBundle"/> 按指定 <paramref name="defines"/> 裁剪并投影到 <paramref name="target"/>。
+    /// 将多个内存中的 <see cref="RuleBundle"/> 汇总 <c>defines</c> 蕴含表并按顺序合并为 <see cref="RuleSet"/>。
+    /// </summary>
+    public static RuleSet LoadBundles(IReadOnlyList<RuleBundle> bundles, IReadOnlyList<string>? defines = null)
+    {
+        ArgumentNullException.ThrowIfNull(bundles);
+
+        var mergedImplies = MergeDefines(bundles);
+        var activeDefines = ExpandDefines(mergedImplies, defines);
+
+        RuleSet target = new();
+        foreach (var bundle in bundles)
+            ApplyBundleWithActiveDefines(target, bundle, activeDefines);
+
+        return target;
+    }
+
+    /// <summary>
+    /// 将单个内存中的 <see cref="RuleBundle"/> 按指定 <paramref name="defines"/> 裁剪并投影到 <paramref name="target"/>。
     /// </summary>
     public static void ApplyBundle(RuleSet target, RuleBundle bundle, IReadOnlyList<string>? defines = null)
     {
@@ -42,6 +60,14 @@ public static class RuleBundleLoader
         ArgumentNullException.ThrowIfNull(bundle);
 
         var activeDefines = ExpandDefines(bundle.Defines, defines);
+        ApplyBundleWithActiveDefines(target, bundle, activeDefines);
+    }
+
+    private static void ApplyBundleWithActiveDefines(
+        RuleSet target,
+        RuleBundle bundle,
+        HashSet<string> activeDefines)
+    {
         var defaultGroup = GetOrCreateGroup(target, RuleSetLookup.DefaultGroupName);
 
         foreach ((string typeName, var typeEntry) in bundle.Types)
@@ -51,11 +77,21 @@ public static class RuleBundleLoader
 
             if (string.Equals(typeEntry.Kind, "enum", StringComparison.OrdinalIgnoreCase))
             {
-                EnumDefinition enumDef = new() { Name = typeName };
-                if (typeEntry.Values is not null)
-                    enumDef.Values.AddRange(typeEntry.Values.Keys);
+                if (!defaultGroup.Enums.TryGetValue(typeName, out var enumDef))
+                {
+                    enumDef = new EnumDefinition { Name = typeName };
+                    defaultGroup.Enums[typeName] = enumDef;
+                }
 
-                defaultGroup.Enums[typeName] = enumDef;
+                if (typeEntry.Values is not null)
+                {
+                    foreach (string val in typeEntry.Values.Keys)
+                    {
+                        if (!enumDef.Values.Contains(val, StringComparer.OrdinalIgnoreCase))
+                            enumDef.Values.Add(val);
+                    }
+                }
+
                 continue;
             }
 
@@ -154,8 +190,14 @@ public static class RuleBundleLoader
         foreach ((string keyName, var entries) in section.Keys)
         {
             var effective = SelectEffectiveKey(entries, activeDefines);
-            if (effective is null || string.Equals(effective.Action, "remove", StringComparison.OrdinalIgnoreCase))
+            if (effective is null)
                 continue;
+
+            if (string.Equals(effective.Action, "remove", StringComparison.OrdinalIgnoreCase))
+            {
+                def.Keys.Remove(keyName);
+                continue;
+            }
 
             if (effective.ValueType is not null)
             {
@@ -180,6 +222,30 @@ public static class RuleBundleLoader
                     Max: null));
             }
         }
+    }
+
+    private static Dictionary<string, List<string>> MergeDefines(IReadOnlyList<RuleBundle> bundles)
+    {
+        Dictionary<string, List<string>> merged = [with(StringComparer.Ordinal)];
+        foreach (var bundle in bundles)
+        {
+            foreach ((string define, var implies) in bundle.Defines)
+            {
+                if (!merged.TryGetValue(define, out var list))
+                {
+                    list = [];
+                    merged[define] = list;
+                }
+
+                foreach (string item in implies)
+                {
+                    if (!list.Contains(item, StringComparer.Ordinal))
+                        list.Add(item);
+                }
+            }
+        }
+
+        return merged;
     }
 
     private static RuleKeyEntry? SelectEffectiveKey(List<RuleKeyEntry> entries, HashSet<string> activeDefines)
