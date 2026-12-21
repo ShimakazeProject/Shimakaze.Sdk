@@ -4,9 +4,9 @@ using Microsoft.Build.Utilities;
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 using Shimakaze.Sdk.Ra2lyn.Common.Source;
 
-using Ra2lynEngineCompiler = Shimakaze.Sdk.Engine.Ra2lyn.Ra2lynCompiler;
 using Ra2lynCompileOptions = Shimakaze.Sdk.Engine.Ra2lyn.Ra2lynCompileOptions;
 using Ra2lynCompileResult = Shimakaze.Sdk.Engine.Ra2lyn.Ra2lynCompileResult;
+using Ra2lynEngineCompiler = Shimakaze.Sdk.Engine.Ra2lyn.Ra2lynCompiler;
 using Task = Microsoft.Build.Utilities.Task;
 
 namespace Shimakaze.Sdk.Engine.MSBuild;

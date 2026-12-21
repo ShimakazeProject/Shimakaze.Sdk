@@ -9,13 +9,11 @@ namespace Shimakaze.Sdk.Engine.Tui.Viewers;
 /// </summary>
 internal abstract class ViewerBase
 {
-    private Visual? _root;
-    private bool _quit;
 
     /// <summary>
     /// 根视觉树。
     /// </summary>
-    public Visual Root => _root ??= Build();
+    public Visual Root => RootVisual ??= Build();
 
     /// <summary>
     /// 以全屏方式运行查看器。
@@ -58,16 +56,12 @@ internal abstract class ViewerBase
     /// <summary>
     /// 已构建的根视觉树。
     /// </summary>
-    protected Visual? RootVisual => _root;
+    protected Visual? RootVisual { get; private set; }
 
     /// <summary>
     /// 退出标志。
     /// </summary>
-    protected bool Quit
-    {
-        get => _quit;
-        set => _quit = value;
-    }
+    protected bool Quit { get; set; }
 
     /// <summary>
     /// 是否必须支持 Kitty/Sixel 图像协议。

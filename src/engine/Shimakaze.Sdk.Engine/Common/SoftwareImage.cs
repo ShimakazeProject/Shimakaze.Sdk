@@ -138,9 +138,9 @@ public sealed record class SoftwareImage(int Width, int Height, ImmutableArray<R
             var sortedColors = maxRange switch
             {
                 var r when r == rangeR => Colors.OrderBy(c => c.R).ToArray(),
-                var g when g == rangeG => Colors.OrderBy(c => c.G).ToArray(),
-                var b when b == rangeB => Colors.OrderBy(c => c.B).ToArray(),
-                _ => Colors.OrderBy(c => c.A).ToArray(),
+                var g when g == rangeG => [.. Colors.OrderBy(c => c.G)],
+                var b when b == rangeB => [.. Colors.OrderBy(c => c.B)],
+                _ => [.. Colors.OrderBy(c => c.A)],
             };
 
             int mid = sortedColors.Length / 2;

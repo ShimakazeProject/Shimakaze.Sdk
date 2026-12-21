@@ -29,6 +29,8 @@ public sealed class Ra2lynCompiler
         IniRuleAnalyzerRegistration.Register();
     }
 
+    private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
     private readonly IniFrontend _frontend = new();
 
     /// <summary>
@@ -89,23 +91,23 @@ public sealed class Ra2lynCompiler
             ReachableEntities = compilationResult.Model.ReachableEntities,
         };
 
-        EmitResult emitResult = new IniWriter().Emit(
+        outputDirectory.Create();
+        List<string> writtenPaths = [];
+        EmitResult emitResult = await new IniWriter().EmitAsync(
             model,
             new EmitOptions
             {
                 TreeShaking = options.TreeShaking,
                 NewLine = options.NewLine,
                 GroupOutputNames = options.GroupOutputNames,
-            });
-
-        outputDirectory.Create();
-        List<string> writtenPaths = [];
-        foreach ((string fileName, string content) in emitResult.Files)
-        {
-            string path = Path.Combine(outputDirectory.FullName, fileName);
-            await File.WriteAllTextAsync(path, content, new UTF8Encoding(false), cancellationToken);
-            writtenPaths.Add(path);
-        }
+            },
+            fileName =>
+            {
+                string path = Path.Combine(outputDirectory.FullName, fileName);
+                writtenPaths.Add(path);
+                return new StreamWriter(path, append: false, Utf8NoBom);
+            },
+            cancellationToken);
 
         return new()
         {

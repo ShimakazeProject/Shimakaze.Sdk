@@ -1,8 +1,8 @@
 using DotMake.CommandLine;
 
-using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 using Shimakaze.Sdk.Engine.Cli.Resources;
 using Shimakaze.Sdk.Engine.Ra2lyn;
+using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 
 namespace Shimakaze.Sdk.Engine.Cli.Commands.Ra2lyn;
 

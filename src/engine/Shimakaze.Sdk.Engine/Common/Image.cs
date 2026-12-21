@@ -49,9 +49,8 @@ public abstract record class Image(int Width, int Height)
     /// Saves the image to the specified file path as PNG using StbImageWriteSharp.
     /// </summary>
     /// <param name="path">The destination file path for the image.</param>
-    /// <param name="arguments">Additional arguments (not used with StbImageWriteSharp).</param>
     /// <exception cref="InvalidOperationException">Thrown when the image cannot be saved.</exception>
-    public void SaveTo(string path, string arguments = "")
+    public void SaveTo(string path)
     {
         var image = ToSoftware();
         int byteCount = image.Width * image.Height * 4;
