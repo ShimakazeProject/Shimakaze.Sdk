@@ -87,8 +87,8 @@ public static class IniParser
             // 文件头 trivia 只包含第一个条目之前的注释与空白；条目之间与文件尾的空行分别属于
             // 下一条目的前导 trivia 与文件尾 trivia，不能整体并入文件头。
             List<SyntaxNode> entries = [];
-            List<Trivia> leading = CollectTrivia();
-            List<Trivia> fileHead = leading;
+            var leading = CollectTrivia();
+            var fileHead = leading;
 
             while (Current.Type is not IniTokenType.EndOfFile)
             {
@@ -98,7 +98,7 @@ public static class IniParser
                 }
                 else if (Current.IsKeyStart)
                 {
-                    KeyValueNode? keyValue = ParseKeyValue(leading);
+                    var keyValue = ParseKeyValue(leading);
                     if (keyValue is not null)
                         entries.Add(keyValue);
                 }
@@ -144,11 +144,11 @@ public static class IniParser
 
         private SyntaxNode ParseSection(List<Trivia> leading)
         {
-            IniToken open = Advance();
-            NamedText name = ReadName();
+            var open = Advance();
+            var name = ReadName();
 
             IniToken? close = null;
-            if (TryMatch(IniTokenType.RightBracket, out IniToken closeToken))
+            if (TryMatch(IniTokenType.RightBracket, out var closeToken))
                 close = closeToken;
             else
                 Report(IniDiagnostics.MissingRightBracket(Current.Span));
@@ -195,14 +195,14 @@ public static class IniParser
                 Report(IniDiagnostics.TemplateWhereExpected(Current.Span));
             }
 
-            List<SectionInheritance> inheritances = ParseInheritanceList(colon);
+            var inheritances = ParseInheritanceList(colon);
 
             // 节头行的剩余部分（行内注释与换行）是节节点的尾随 trivia。
-            List<Trivia> trailing = CollectRestOfLine();
+            var trailing = CollectRestOfLine();
 
-            List<KeyValueNode> keyValues = ParseBody();
+            var keyValues = ParseBody();
 
-            SourceSpan header = MakeHeaderSpan(open.Span.Start, close, inheritances);
+            var header = MakeHeaderSpan(open.Span.Start, close, inheritances);
             int end = header.IsEmpty
                 ? name.Span.End
                 : header.End;
@@ -248,7 +248,7 @@ public static class IniParser
             {
                 // 消费 "where" 关键字。
                 SkipWhitespace();
-                IniToken whereToken = Advance(); // Text("where")
+                var whereToken = Advance(); // Text("where")
                 int whereStart = whereToken.Span.End;
 
                 // 收集行内剩余所有记号（直到 Newline 或 EOF）作为 where 表达式的原始文本。
@@ -281,8 +281,8 @@ public static class IniParser
                 Report(IniDiagnostics.TemplateWhereExpected(Current.Span));
             }
 
-            List<Trivia> trailing = CollectRestOfLine();
-            List<KeyValueNode> keyValues = ParseBody();
+            var trailing = CollectRestOfLine();
+            var keyValues = ParseBody();
 
             SourceSpan header;
             if (whereExpr is not null)
@@ -322,7 +322,7 @@ public static class IniParser
                     continue;
                 }
 
-                KeyValueNode? keyValue = ParseKeyValue(CollectTrivia());
+                var keyValue = ParseKeyValue(CollectTrivia());
                 if (keyValue is not null)
                     keyValues.Add(keyValue);
             }
@@ -339,7 +339,7 @@ public static class IniParser
             while (Peek(offset).Type is IniTokenType.Whitespace)
                 offset++;
 
-            IniToken token = Peek(offset);
+            var token = Peek(offset);
             return token.Type is IniTokenType.Text
                 && token.Text.Equals("where", StringComparison.OrdinalIgnoreCase);
         }
@@ -391,7 +391,7 @@ public static class IniParser
                 // 逗号优先：先消费逗号再检查继承项，避免把 ", [" 中的方括号与逗号混为一谈。
                 if (Current.Type is IniTokenType.Comma)
                 {
-                    IniToken comma = Advance();
+                    var comma = Advance();
                     start = comma.Span.Start;
                     SkipWhitespace();
 
@@ -449,10 +449,10 @@ public static class IniParser
         private SectionInheritance ParseInheritance(int index, int start)
         {
             SkipWhitespace();
-            NamedText name = ReadName();
+            var name = ReadName();
             SkipWhitespace();
 
-            bool hasCloseBracket = TryMatch(IniTokenType.RightBracket, out IniToken close);
+            bool hasCloseBracket = TryMatch(IniTokenType.RightBracket, out var close);
             if (hasCloseBracket is false)
                 Report(IniDiagnostics.MissingRightBracket(Current.Span));
 
@@ -472,7 +472,7 @@ public static class IniParser
         private KeyValueNode? ParseKeyValue(List<Trivia> leading)
         {
             int start = Current.Span.Start;
-            NamedText key = ReadKey();
+            var key = ReadKey();
 
             if (key.Text.Length is 0)
             {
@@ -488,7 +488,7 @@ public static class IniParser
             while (Current.Type is IniTokenType.Whitespace)
                 Advance();
 
-            bool hasEquals = TryMatch(IniTokenType.EqualSign, out IniToken equals);
+            bool hasEquals = TryMatch(IniTokenType.EqualSign, out var equals);
             if (hasEquals is false)
                 Report(IniDiagnostics.MissingEquals(key.Text, Current.Span));
 
@@ -496,8 +496,8 @@ public static class IniParser
             while (Current.Type is not (IniTokenType.Newline or IniTokenType.EndOfFile))
                 inline.Add(Advance());
 
-            List<Trivia> trailing = CollectTrivia();
-            NamedText value = MakeValue(inline, hasEquals ? equals.Span.End : start);
+            var trailing = CollectTrivia();
+            var value = MakeValue(inline, hasEquals ? equals.Span.End : start);
 
             if (hasEquals is false)
                 return null;
@@ -560,14 +560,14 @@ public static class IniParser
             if (Current.Type is IniTokenType.EqualSign)
                 return new(string.Empty, new(_path, start, Current.Span.End));
 
-            IniToken first = Advance();
+            var first = Advance();
             if (first.Type is IniTokenType.Colon)
             {
                 // 冒号必须紧邻文本才能构成键，例如 :SecretBuilding。
                 if (Current.Type is not IniTokenType.Text)
                     return new(string.Empty, new(_path, start, first.Span.End));
 
-                IniToken name = Advance();
+                var name = Advance();
                 return new($"{first.Text}{name.Text}", new(_path, start, name.Span.End));
             }
 
@@ -629,7 +629,7 @@ public static class IniParser
         {
             if (inheritances is { Count: > 0 })
             {
-                SectionInheritance last = inheritances[^1];
+                var last = inheritances[^1];
                 if (last.HasCloseBracket)
                     return new(_path, start, last.Span.End);
             }
@@ -652,7 +652,7 @@ public static class IniParser
 
         private IniToken Advance()
         {
-            IniToken token = Current;
+            var token = Current;
             if (_position < _tokens.Count)
                 _position++;
 
@@ -674,7 +674,7 @@ public static class IniParser
         private List<Trivia> CollectTrivia()
         {
             List<Trivia> trivia = [];
-            while (TryMakeTrivia(Current, out Trivia? item))
+            while (TryMakeTrivia(Current, out var item))
             {
                 Advance();
                 trivia.Add(item);

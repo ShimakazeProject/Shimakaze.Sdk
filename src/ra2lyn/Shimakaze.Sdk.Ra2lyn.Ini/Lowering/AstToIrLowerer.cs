@@ -196,7 +196,7 @@ public sealed class AstToIrLowerer(string group, IReadOnlyList<PragmaDirective>?
     /// </summary>
     private static SourceSpan MakeOrigin(SectionNode section)
     {
-        SourceSpan header = section.HeaderSpan;
+        var header = section.HeaderSpan;
         if (header.IsEmpty is false)
             return header;
 
@@ -230,7 +230,7 @@ public sealed class AstToIrLowerer(string group, IReadOnlyList<PragmaDirective>?
     /// </summary>
     private static SourceSpan MakeOrigin(TemplateNode template)
     {
-        SourceSpan header = template.HeaderSpan;
+        var header = template.HeaderSpan;
         if (header.IsEmpty is false)
             return header;
 

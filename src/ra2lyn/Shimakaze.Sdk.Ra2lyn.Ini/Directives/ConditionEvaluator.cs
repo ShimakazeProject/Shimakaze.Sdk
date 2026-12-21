@@ -25,7 +25,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
 
         _tokens = tokens;
         _position = 0;
-        ParseResult result = ParseOr();
+        var result = ParseOr();
         return result.Kind is ParseResultKind.Success
             ? ConditionResult.Success(result.Value)
             : ConditionResult.Failure(result.Offset, result.Message);
@@ -33,7 +33,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
 
     private ParseResult ParseOr()
     {
-        ParseResult left = ParseAnd();
+        var left = ParseAnd();
         if (left.Kind is ParseResultKind.Failure)
             return left;
 
@@ -41,7 +41,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
         while (Peek()?.Kind is ConditionTokenKind.Or)
         {
             Advance();
-            ParseResult right = ParseAnd();
+            var right = ParseAnd();
             if (right.Kind is ParseResultKind.Failure)
                 return right;
 
@@ -53,7 +53,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
 
     private ParseResult ParseAnd()
     {
-        ParseResult left = ParseUnary();
+        var left = ParseUnary();
         if (left.Kind is ParseResultKind.Failure)
             return left;
 
@@ -61,7 +61,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
         while (Peek()?.Kind is ConditionTokenKind.And)
         {
             Advance();
-            ParseResult right = ParseUnary();
+            var right = ParseUnary();
             if (right.Kind is ParseResultKind.Failure)
                 return right;
 
@@ -73,7 +73,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
 
     private ParseResult ParseUnary()
     {
-        ConditionToken? token = Peek();
+        var token = Peek();
         if (token is null)
             return ParseResult.FailureResult(PeekOffset(), "条件表达式意外结束");
 
@@ -81,7 +81,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
         {
             case ConditionTokenKind.Not:
                 Advance();
-                ParseResult inner = ParseUnary();
+                var inner = ParseUnary();
                 if (inner.Kind is ParseResultKind.Failure)
                     return inner;
 
@@ -89,7 +89,7 @@ public sealed class ConditionEvaluator(DefineSet defines)
 
             case ConditionTokenKind.LeftParen:
                 Advance();
-                ParseResult grouped = ParseOr();
+                var grouped = ParseOr();
                 if (grouped.Kind is ParseResultKind.Failure)
                     return grouped;
 

@@ -60,7 +60,7 @@ public sealed class TemplateExpansionPass : ICompilationPass
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        SymbolTable? symbolTable = context.SymbolTable;
+        var symbolTable = context.SymbolTable;
         if (symbolTable is null)
             return;
 
@@ -98,7 +98,7 @@ public sealed class TemplateExpansionPass : ICompilationPass
                 if (string.Equals(target.Group, template.Group, StringComparison.OrdinalIgnoreCase) is false)
                     continue;
 
-                WhereEvaluationResult evaluation = Evaluate(template, target, symbolTable);
+                var evaluation = Evaluate(template, target, symbolTable);
                 foreach (var diagnostic in evaluation.Diagnostics)
                     context.Diagnostics.Add(MakeDiagnostic(template, target, diagnostic));
 
@@ -235,7 +235,7 @@ public sealed class TemplateExpansionPass : ICompilationPass
     /// </remarks>
     private static Diagnostic MakeDiagnostic(EntityModel template, EntityModel target, WhereDiagnostic diagnostic)
     {
-        SourceSpan origin = template.Origin;
+        var origin = template.Origin;
         SourceSpan span;
         if (template.TemplateWhereSpan.IsEmpty)
         {
@@ -244,7 +244,7 @@ public sealed class TemplateExpansionPass : ICompilationPass
         }
         else
         {
-            SourceSpan expression = template.TemplateWhereSpan;
+            var expression = template.TemplateWhereSpan;
             int start = Math.Clamp(expression.Start + diagnostic.Offset, expression.Start, expression.End);
             int end = Math.Clamp(start + Math.Max(1, diagnostic.Length), start, expression.End);
             span = new(expression.Path, start, end);

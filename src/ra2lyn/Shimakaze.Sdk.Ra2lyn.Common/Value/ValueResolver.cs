@@ -216,7 +216,7 @@ public sealed class ValueResolver
         stack.Add(node.Composite);
         try
         {
-            ResolvedValue result = Evaluate(node, depth, stack);
+            var result = Evaluate(node, depth, stack);
             node.Result = result;
             _values[node.Composite] = result;
             return result;
@@ -271,7 +271,7 @@ public sealed class ValueResolver
             return null;
         }
 
-        if (TryResolvePath(owner, expression, out PropertyAddress? target) is false)
+        if (TryResolvePath(owner, expression, out var target) is false)
         {
             failed = true;
             Report(owner, VariableDiagnosticKind.Unresolved, reference.Start, Math.Max(1, reference.Length),
@@ -288,7 +288,7 @@ public sealed class ValueResolver
             return null;
         }
 
-        ResolvedValue resolved = ResolveNode(targetNode, depth + 1, stack);
+        var resolved = ResolveNode(targetNode, depth + 1, stack);
         if (resolved.Succeeded is false)
         {
             // 被引用属性自身求值失败：它保留的是原始字符串，引用方也保留自己的原始字符串，
@@ -336,7 +336,7 @@ public sealed class ValueResolver
             return raw;
 
         // 上一层含变量：按它自己的上下文（historyIndex = previousIndex）再求值一次。
-        ResolvedValue resolved = EvaluateText(owner, raw, depth + 1, stack, historyIndex: previousIndex);
+        var resolved = EvaluateText(owner, raw, depth + 1, stack, historyIndex: previousIndex);
         return resolved.Succeeded && resolved.HasValue ? resolved.Text! : string.Empty;
     }
 

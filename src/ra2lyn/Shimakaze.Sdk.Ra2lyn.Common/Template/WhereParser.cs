@@ -36,7 +36,7 @@ public sealed class WhereParser
 
         try
         {
-            WhereExpressionNode root = ParseOr();
+            var root = ParseOr();
             if (Peek().Kind is not WhereTokenKind.EndOfInput)
                 return WhereParseResult.Failure(Peek().Start, $"表达式多余的记号 '{Peek().Text}'");
 
@@ -51,11 +51,11 @@ public sealed class WhereParser
     private WhereExpressionNode ParseOr()
     {
         int start = Peek().Start;
-        WhereExpressionNode left = ParseAnd();
+        var left = ParseAnd();
         while (Peek().Kind is WhereTokenKind.Or)
         {
             Advance();
-            WhereExpressionNode right = ParseAnd();
+            var right = ParseAnd();
             left = new WhereLogicalNode
             {
                 IsAnd = false,
@@ -72,11 +72,11 @@ public sealed class WhereParser
     private WhereExpressionNode ParseAnd()
     {
         int start = Peek().Start;
-        WhereExpressionNode left = ParseComparison();
+        var left = ParseComparison();
         while (Peek().Kind is WhereTokenKind.And)
         {
             Advance();
-            WhereExpressionNode right = ParseComparison();
+            var right = ParseComparison();
             left = new WhereLogicalNode
             {
                 IsAnd = true,
@@ -93,11 +93,11 @@ public sealed class WhereParser
     private WhereExpressionNode ParseComparison()
     {
         int start = Peek().Start;
-        WhereExpressionNode left = ParseUnary();
-        while (TryGetBinaryOperator(Peek().Kind, out WhereBinaryOperator op))
+        var left = ParseUnary();
+        while (TryGetBinaryOperator(Peek().Kind, out var op))
         {
             Advance();
-            WhereExpressionNode right = ParseUnary();
+            var right = ParseUnary();
             left = new WhereBinaryNode
             {
                 Operator = op,
@@ -113,11 +113,11 @@ public sealed class WhereParser
 
     private WhereExpressionNode ParseUnary()
     {
-        WhereToken token = Peek();
+        var token = Peek();
         if (token.Kind is WhereTokenKind.Not)
         {
             Advance();
-            WhereExpressionNode operand = ParseUnary();
+            var operand = ParseUnary();
             return new WhereNotNode
             {
                 Operand = operand,
@@ -131,11 +131,11 @@ public sealed class WhereParser
 
     private WhereExpressionNode ParsePostfix()
     {
-        WhereExpressionNode target = ParseAtom();
+        var target = ParseAtom();
 
         while (true)
         {
-            WhereToken token = Peek();
+            var token = Peek();
             if (token.Kind is WhereTokenKind.Question)
             {
                 // '?' 只在 '?.' 里出现：可选链的 '?.' 就是单个 token，带 IsConditionalAccess 标记
@@ -150,14 +150,14 @@ public sealed class WhereParser
             bool conditional = token.IsConditionalAccess;
             Advance(); // 跳过 '.' 或 '?.'
 
-            WhereToken name = Peek();
+            var name = Peek();
             if (name.Kind is not WhereTokenKind.Identifier)
                 throw MakeParseException(name.Start, "'.' / '?.' 之后应为属性名或方法名");
 
             Advance();
             if (Peek().Kind is WhereTokenKind.LeftParen)
             {
-                List<WhereExpressionNode> arguments = ParseArguments();
+                var arguments = ParseArguments();
                 target = new WhereMethodCallNode
                 {
                     Target = target,
@@ -183,7 +183,7 @@ public sealed class WhereParser
 
     private WhereExpressionNode ParseAtom()
     {
-        WhereToken token = Peek();
+        var token = Peek();
         switch (token.Kind)
         {
             case WhereTokenKind.Number:
@@ -230,7 +230,7 @@ public sealed class WhereParser
             case WhereTokenKind.LeftParen:
                 {
                     Advance();
-                    WhereExpressionNode inner = ParseOr();
+                    var inner = ParseOr();
                     if (Peek().Kind is not WhereTokenKind.RightParen)
                         throw MakeParseException(Peek().Start, "缺少右括号 ')'");
 
@@ -247,13 +247,13 @@ public sealed class WhereParser
 
     private WhereExpressionNode ParseIdentifierAtom()
     {
-        WhereToken token = Peek();
+        var token = Peek();
         Advance();
 
         // is <TypeName>（TODO.md §4.3.4）
         if (IsKeyword(token.Text, "is"))
         {
-            WhereToken typeName = Peek();
+            var typeName = Peek();
             if (typeName.Kind is not WhereTokenKind.Identifier)
             {
                 throw MakeParseException(
@@ -305,7 +305,7 @@ public sealed class WhereParser
         {
             arguments.Add(ParseOr());
 
-            WhereToken separator = Peek();
+            var separator = Peek();
             if (separator.Kind is WhereTokenKind.Comma)
             {
                 Advance();

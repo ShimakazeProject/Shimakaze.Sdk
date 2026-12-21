@@ -71,7 +71,7 @@ public sealed class WhereExpressionEvaluator
         _diagnostics = [];
         _failed = false;
 
-        WhereParseResult parse = _parser.Parse(expression);
+        var parse = _parser.Parse(expression);
         if (parse.Succeeded is false)
         {
             _diagnostics.Add(new WhereDiagnostic(

@@ -32,7 +32,7 @@ public static class IniPreprocessor
 
         ConditionEvaluator evaluator = new(defines);
         List<Diagnostic> diagnostics = [];
-        List<Line> lines = SplitLines(text, path);
+        var lines = SplitLines(text, path);
         HashSet<int> directiveLineStarts = [];
         HashSet<int> activeLineStarts = [];
         List<Frame> stack = [];
@@ -97,12 +97,12 @@ public static class IniPreprocessor
 
             string keyword = rest[..keywordLength];
             string operand = rest[keywordLength..].Trim();
-            SourceSpan operandSpan = operand.Length is 0
+            var operandSpan = operand.Length is 0
                 ? new(path, line.End, line.End)
                 : OperandSpan(line, text, operand);
 
             SourceSpan lineSpan = new(path, line.Range.Start, line.End);
-            if (IsInstruction(keyword, out DirectiveKind kind) is false)
+            if (IsInstruction(keyword, out var kind) is false)
             {
                 diagnostics.Add(new(DiagnosticCodes.UnknownDirective, DiagnosticSeverity.Error, $"无法识别的预处理器指令 '#{keyword}'", lineSpan));
                 if (IsGloballyActive(stack))
@@ -155,7 +155,7 @@ public static class IniPreprocessor
 
                 string sub = trimmedOperand[..subLength];
                 string args = trimmedOperand[subLength..].Trim();
-                SourceSpan argsSpan = args.Length is 0
+                var argsSpan = args.Length is 0
                     ? new(path, line.End, line.End)
                     : OperandSpan(line, text, args);
 
@@ -217,14 +217,14 @@ public static class IniPreprocessor
                     return false;
                 }
 
-                ConditionResult result = evaluator.Evaluate(expression);
+                var result = evaluator.Evaluate(expression);
                 if (result.Succeeded)
                     return result.Value;
 
                 int errorOffset = result.ErrorOffset;
                 string errorMessage = result.ErrorMessage;
 
-                SourceSpan span = errorOffset >= 0 && errorOffset < expression.Length
+                var span = errorOffset >= 0 && errorOffset < expression.Length
                     ? new(path, expressionSpan.Start + errorOffset, expressionSpan.Start + errorOffset + 1)
                     : expressionSpan;
                 diagnostics.Add(new(DiagnosticCodes.DirectiveExpression, DiagnosticSeverity.Error, errorMessage, span));
@@ -288,7 +288,7 @@ public static class IniPreprocessor
             while (low <= high)
             {
                 int middle = (low + high) / 2;
-                Line candidate = lines[middle];
+                var candidate = lines[middle];
                 if (offset < candidate.Range.Start)
                     high = middle - 1;
                 else if (offset >= candidate.Range.End && middle < lines.Count - 1)

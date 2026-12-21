@@ -35,7 +35,7 @@ public sealed class InheritanceExpansionPass : ICompilationPass
             if (entity.BaseNames.Count is 0)
                 continue;
 
-            List<PropertyModel> expanded = ResolveProperties(entity, byKey, resolvedCache, visiting);
+            var expanded = ResolveProperties(entity, byKey, resolvedCache, visiting);
             updated[i] = new EntityModel
             {
                 Id = entity.Id,

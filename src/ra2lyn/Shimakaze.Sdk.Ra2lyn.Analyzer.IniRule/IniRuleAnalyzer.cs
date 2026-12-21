@@ -29,8 +29,8 @@ public sealed class IniRuleAnalyzer : IAnalyzer
         if (context.Rules is not { } rules)
             return;
 
-        ValidationMode validationMode = (context.Options as IniRuleAnalyzerOptions)?.ValidationMode ?? ValidationMode.Loose;
-        IReadOnlyList<IExternalTypeValidator> externalValidators = (context.Options as IniRuleAnalyzerOptions)?.ExternalValidators ?? [];
+        var validationMode = (context.Options as IniRuleAnalyzerOptions)?.ValidationMode ?? ValidationMode.Loose;
+        var externalValidators = (context.Options as IniRuleAnalyzerOptions)?.ExternalValidators ?? [];
 
         foreach (var entity in context.Model.Entities)
         {
@@ -39,12 +39,12 @@ public sealed class IniRuleAnalyzer : IAnalyzer
             if (context.Annotations.GetKind(entity.Id) is not EntitySemanticKind.Entity)
                 continue;
 
-            RuleGroup? group = rules.FindGroup(entity.Group);
+            var group = rules.FindGroup(entity.Group);
             if (group is null)
                 continue;
 
-            IReadOnlyList<string> types = context.Annotations.GetTypes(entity.Id);
-            SectionDefinitionRule? definition = FindFirstDefinition(rules, entity.Group, types);
+            var types = context.Annotations.GetTypes(entity.Id);
+            var definition = FindFirstDefinition(rules, entity.Group, types);
             if (definition is null)
             {
                 context.Report(
@@ -55,7 +55,7 @@ public sealed class IniRuleAnalyzer : IAnalyzer
                 continue;
             }
 
-            Dictionary<string, KeyRule> keys = definition.GetEffectiveKeys(group);
+            var keys = definition.GetEffectiveKeys(group);
             TypeValidator validator = new(
                 RuleSetLookup.GetTypes(rules, entity.Group),
                 RuleSetLookup.GetEnums(rules, entity.Group),

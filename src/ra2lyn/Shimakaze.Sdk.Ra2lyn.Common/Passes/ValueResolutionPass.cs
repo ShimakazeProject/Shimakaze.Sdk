@@ -50,8 +50,8 @@ public sealed class ValueResolutionPass : ICompilationPass
         if (context.Entities.Count is 0)
             return;
 
-        IReadOnlyList<EntityModel> entities = context.Entities;
-        ResolutionResult resolution = _resolver.Resolve(entities, context.Options.MaxRecursionDepth);
+        var entities = context.Entities;
+        var resolution = _resolver.Resolve(entities, context.Options.MaxRecursionDepth);
 
         foreach (var diagnostic in resolution.Diagnostics)
         {

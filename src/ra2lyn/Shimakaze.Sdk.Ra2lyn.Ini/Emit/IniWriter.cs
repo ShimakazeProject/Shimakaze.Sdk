@@ -65,7 +65,7 @@ public sealed class IniWriter : IEmitter
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            await using TextWriter writer = createWriter(fileName);
+            await using var writer = createWriter(fileName);
             foreach (var entity in entities)
                 await WriteEntityAsync(writer, entity, newLine, cancellationToken);
 

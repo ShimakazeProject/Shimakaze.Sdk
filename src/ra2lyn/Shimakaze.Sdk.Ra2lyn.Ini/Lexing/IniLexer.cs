@@ -31,7 +31,7 @@ public static class IniLexer
 
         while (position < text.Length)
         {
-            IniToken token = ReadToken(text, path, ref position);
+            var token = ReadToken(text, path, ref position);
             tokens.Add(token);
         }
 

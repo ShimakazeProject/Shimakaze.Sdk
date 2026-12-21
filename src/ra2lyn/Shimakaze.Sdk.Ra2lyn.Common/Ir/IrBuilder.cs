@@ -118,7 +118,7 @@ public sealed class IrBuilder
 
     private static EntityModel Materialize(EntityCommand command, string group)
     {
-        EntityId entityId = command.Id.Value >= 0
+        var entityId = command.Id.Value >= 0
             ? command.Id
             : new(0);
 

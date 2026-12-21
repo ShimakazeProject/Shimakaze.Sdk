@@ -90,7 +90,7 @@ public sealed class MergePass : ICompilationPass
                 }
             }
 
-            EntityModel mergedEntity = CreateCopy(
+            var mergedEntity = CreateCopy(
                 first.Entity,
                 [.. properties.Select(t => t.Model)],
                 baseNames);
