@@ -133,5 +133,5 @@ public struct PcxHeader
     /// <summary>
     /// Size of the image body.
     /// </summary>
-    public int SizeOfBody => BytesPerPlaneLine * Height;
+    public readonly int SizeOfBody => BytesPerPlaneLine * Height;
 }
