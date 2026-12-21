@@ -158,7 +158,7 @@ public sealed class Ra2lynCompiler : Task
                 }
 
                 file = path;
-                SourceFile? source = result.Sources.FirstOrDefault(
+                var source = result.Sources.FirstOrDefault(
                     item => string.Equals(item.Path, path, StringComparison.Ordinal));
                 if (source is not null)
                 {
