@@ -111,7 +111,7 @@ public sealed class MixArchive : IDisposable, IAsyncDisposable
 
         using (decryptedStream)
         {
-            var stream = decryptedStream ?? _stream;
+            using var stream = decryptedStream ?? _stream;
 
             stream.Read(out MixMetadata info);
 
