@@ -101,6 +101,13 @@
           "Shimakaze.Sdk.Ra2lyn.Common": "[1.0.0, )"
         }
       },
+      "shimakaze.sdk.ra2lyn.rules.compiler": {
+        "type": "Project",
+        "dependencies": {
+          "SharpYaml": "[3.19.1, )",
+          "Shimakaze.Sdk.Ra2lyn.Analyzer.Common": "[1.0.0, )"
+        }
+      },
       "shimakaze.sdk.shp": {
         "type": "Project"
       },

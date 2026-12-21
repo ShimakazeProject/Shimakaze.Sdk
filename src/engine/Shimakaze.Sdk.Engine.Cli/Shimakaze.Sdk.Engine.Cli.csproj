@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Shimakaze.Sdk.Engine\Shimakaze.Sdk.Engine.csproj" />
+    <ProjectReference Include="..\..\ra2lyn\Shimakaze.Sdk.Ra2lyn.Rules.Compiler\Shimakaze.Sdk.Ra2lyn.Rules.Compiler.csproj" />
   </ItemGroup>
 
   <ItemGroup>

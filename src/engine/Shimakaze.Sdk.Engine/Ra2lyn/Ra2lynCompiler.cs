@@ -3,6 +3,7 @@ using System.Text;
 
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common;
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Rules;
+using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Rules.Bundle;
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 using Shimakaze.Sdk.Ra2lyn.Analyzer.IniRule;
 using Shimakaze.Sdk.Ra2lyn.Common.Compilation;
@@ -24,10 +25,7 @@ namespace Shimakaze.Sdk.Engine.Ra2lyn;
 public sealed class Ra2lynCompiler
 {
     // 规则分析器由宿主登记；分析器框架本身不引用任何具体实现。
-    static Ra2lynCompiler()
-    {
-        IniRuleAnalyzerRegistration.Register();
-    }
+    static Ra2lynCompiler() => IniRuleAnalyzerRegistration.Register();
 
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -37,7 +35,7 @@ public sealed class Ra2lynCompiler
     /// 编译一组 INI 文件并把产物写入输出目录。
     /// </summary>
     /// <param name="sources">源文件，顺序即跨文件合并顺序。</param>
-    /// <param name="ruleFiles">规则 XML 文件，按顺序合并。</param>
+    /// <param name="ruleFiles">规则 JSON 文件（<c>.ra2rules.json</c>），按顺序合并。</param>
     /// <param name="outputDirectory">输出目录。</param>
     /// <param name="options">编译选项。</param>
     /// <param name="cancellationToken">取消令牌。</param>
@@ -69,14 +67,14 @@ public sealed class Ra2lynCompiler
         if (ruleFiles.Count is not 0)
         {
             string[] paths = [.. ruleFiles.Select(static file => file.FullName)];
-            rules = await RuleSetReader.ReadFilesAsync(paths, cancellationToken);
+            rules = await RuleBundleLoader.ReadFilesAsync(paths, options.Defines, cancellationToken);
         }
 
         // 分析器链在内核完成合并后进行：先分类，再引用/发现，最后可达性与规则校验。
         compilation.AddAnalysis(context => RunAnalyzers(context, rules, options));
 
-        CompilationResult compilationResult = compilation.Run(cancellationToken);
-        IReadOnlyList<Diagnostic> diagnostics = options.SuppressedDiagnosticFiles.Count is 0
+        var compilationResult = compilation.Run(cancellationToken);
+        var diagnostics = options.SuppressedDiagnosticFiles.Count is 0
             ? compilationResult.Diagnostics
             : [.. compilationResult.Diagnostics.Where(d => d.Span.Path is null || !options.SuppressedDiagnosticFiles.Contains(d.Span.Path))];
         if (diagnostics.Any(static diagnostic => diagnostic.IsError))
@@ -93,7 +91,7 @@ public sealed class Ra2lynCompiler
 
         outputDirectory.Create();
         List<string> writtenPaths = [];
-        EmitResult emitResult = await new IniWriter().EmitAsync(
+        var emitResult = await new IniWriter().EmitAsync(
             model,
             new EmitOptions
             {
@@ -130,7 +128,7 @@ public sealed class Ra2lynCompiler
             Diagnostics = [],
         };
 
-        AnalyzerResult result = AnalyzerRunner.Run(
+        var result = AnalyzerRunner.Run(
             model,
             new IniRuleAnalyzerOptions { RuleSet = rules, ValidationMode = options.ValidationMode },
             context.CancellationToken);
@@ -155,7 +153,7 @@ public sealed class Ra2lynCompiler
             string location = string.Empty;
             if (diagnostic.Span.Path is { } path)
             {
-                SourceFile? source = result.Sources.FirstOrDefault(item => string.Equals(item.Path, path, StringComparison.Ordinal));
+                var source = result.Sources.FirstOrDefault(item => string.Equals(item.Path, path, StringComparison.Ordinal));
                 if (source is null)
                 {
                     location = path;

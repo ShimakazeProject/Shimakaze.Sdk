@@ -25,7 +25,7 @@ internal sealed class BuildCommand
     public DirectoryInfo? Output { get; set; }
 
     /// <summary>
-    /// 规则 XML 文件。
+    /// 规则 JSON 文件（<c>.ra2rules.json</c>）。
     /// </summary>
     [CliOption(Description = nameof(Resource.Command_Ra2lyn_Build_Rules_Description), Alias = "r", Required = false, AllowMultipleArgumentsPerToken = true)]
     public List<FileInfo> Rules { get; set; } = [];
@@ -70,7 +70,7 @@ internal sealed class BuildCommand
     public async Task RunAsync()
     {
         Ra2lynCompiler compiler = new();
-        Ra2lynCompileResult result = await compiler.CompileAsync(
+        var result = await compiler.CompileAsync(
             Input,
             Rules,
             Output ?? new DirectoryInfo("."),
