@@ -9,8 +9,8 @@ using Path = System.IO.Path;
 namespace Shimakaze.Sdk.Ra2lyn.Rules.Compiler;
 
 /// <summary>
-/// Standard v1 <c>INI Docs</c> 规则编译器：将 Markdown + YAML Frontmatter 编译为
-/// <see cref="RuleBundle"/>（<c>.ra2rules.json</c>）与 <see cref="RuleDocsBundle"/>（<c>.ra2docs.json</c>）。
+/// Standard v1 <c>INI Docs</c> 规则编译器：按引擎将 Markdown + YAML Frontmatter 分别编译为
+/// <c>{engine}.json</c>（<see cref="RuleBundle"/>）与可选的 <c>{engine}.docs.json</c>（<see cref="RuleDocsBundle"/>）。
 /// </summary>
 public static partial class IniDocsCompiler
 {
@@ -22,7 +22,7 @@ public static partial class IniDocsCompiler
     ];
 
     /// <summary>
-    /// 编译指定 <c>INI Docs</c> 根目录。
+    /// 编译指定 <c>INI Docs</c> 根目录，按引擎产出各自独立的规则包并执行跨引擎静态自检。
     /// </summary>
     public static async Task<RuleCompileResult> CompileAsync(DirectoryInfo rootDirectory, CancellationToken cancellationToken = default)
     {
@@ -42,15 +42,15 @@ public static partial class IniDocsCompiler
     private sealed class CompileState(string rootPath)
     {
         private readonly string _rootPath = Path.GetFullPath(rootPath);
-        private readonly RuleBundle _bundle = new();
-        private readonly RuleDocsBundle _docs = new();
+        private readonly Dictionary<string, RuleBundle> _bundles = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly Dictionary<string, RuleDocsBundle> _docs = [with(StringComparer.OrdinalIgnoreCase)];
         private readonly List<RuleCompileDiagnostic> _diagnostics = [];
 
-        // 目录名 → 规范节元信息（如 InfantryTypes → (entity, InfantryType)）
+        // 跨引擎共享符号表，用于解析目录映射与静态自检
         private readonly Dictionary<string, SectionDirectoryInfo> _sectionDirs = [with(StringComparer.OrdinalIgnoreCase)];
-
-        // 记录 (group, sectionId) 的角色，用于静态自检 ref(...) 目标
         private readonly Dictionary<string, Dictionary<string, string>> _sectionRoles = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly Dictionary<string, RuleTypeEntry> _allTypes = [with(StringComparer.OrdinalIgnoreCase)];
+        private readonly Dictionary<string, Dictionary<string, RuleSectionEntry>> _allSections = [with(StringComparer.OrdinalIgnoreCase)];
 
         public async Task ExecuteAsync(CancellationToken cancellationToken)
         {
@@ -81,7 +81,12 @@ public static partial class IniDocsCompiler
             foreach (string engineName in engines)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await CollectEngineLayersAsync(engineName, layerPlans, () => nextOrder++, cancellationToken);
+                RuleBundle engineBundle = new();
+                RuleDocsBundle engineDocs = new();
+                _bundles[engineName] = engineBundle;
+                _docs[engineName] = engineDocs;
+
+                await CollectEngineLayersAsync(engineName, engineBundle, layerPlans, () => nextOrder++, cancellationToken);
             }
 
             foreach (var layer in layerPlans)
@@ -90,13 +95,14 @@ public static partial class IniDocsCompiler
                 await ProcessLayerAsync(layer, cancellationToken);
             }
 
-            ValidateBundle();
+            ValidateAllBundles();
         }
 
-        public RuleCompileResult BuildResult() => new(_bundle, _docs, _diagnostics);
+        public RuleCompileResult BuildResult() => new(_bundles, _docs, _diagnostics);
 
         private async Task CollectEngineLayersAsync(
             string engineName,
+            RuleBundle engineBundle,
             List<LayerPlan> layerPlans,
             Func<int> allocateOrder,
             CancellationToken cancellationToken)
@@ -121,9 +127,9 @@ public static partial class IniDocsCompiler
             {
                 string define = fm.GetString("define") ?? engineName.ToUpperInvariant();
                 var implies = fm.GetStringList("implies");
-                RegisterDefines(define, implies);
+                RegisterDefines(engineBundle, define, implies);
 
-                layerPlans.Add(new LayerPlan(engineDir, define, allocateOrder(), doc));
+                layerPlans.Add(new LayerPlan(engineName, engineDir, define, allocateOrder(), doc));
                 return;
             }
 
@@ -135,7 +141,7 @@ public static partial class IniDocsCompiler
 
             string engineDefine = fm.GetString("define") ?? engineName.ToUpperInvariant();
             var requires = fm.GetStringList("requires");
-            RegisterDefines(engineDefine, requires);
+            RegisterDefines(engineBundle, engineDefine, requires);
 
             var layersSeq = fm.GetSequence("layers");
             if (layersSeq is null || layersSeq.Count is 0)
@@ -158,7 +164,7 @@ public static partial class IniDocsCompiler
                     continue;
                 }
 
-                RegisterDefines(layerDefine, accumulated);
+                RegisterDefines(engineBundle, layerDefine, accumulated);
                 accumulated = [.. accumulated, layerDefine];
 
                 string layerDir = Path.Combine(engineDir, subPath);
@@ -168,12 +174,15 @@ public static partial class IniDocsCompiler
                     continue;
                 }
 
-                layerPlans.Add(new LayerPlan(layerDir, layerDefine, allocateOrder(), PreloadedReadMe: null));
+                layerPlans.Add(new LayerPlan(engineName, layerDir, layerDefine, allocateOrder(), PreloadedReadMe: null));
             }
         }
 
         private async Task ProcessLayerAsync(LayerPlan layer, CancellationToken cancellationToken)
         {
+            var bundle = _bundles[layer.EngineName];
+            var docs = _docs[layer.EngineName];
+
             string layerReadMePath = Path.Combine(layer.Directory, "ReadMe.md");
             var layerDoc = layer.PreloadedReadMe;
             if (layerDoc is null && File.Exists(layerReadMePath))
@@ -183,12 +192,11 @@ public static partial class IniDocsCompiler
             {
                 var extraImplies = layerFm.GetStringList("implies");
                 if (extraImplies.Count > 0)
-                    RegisterDefines(layer.Define, extraImplies);
+                    RegisterDefines(bundle, layer.Define, extraImplies);
 
-                ProcessLayerGroups(layerFm, layer, GetRelativePath(layerReadMePath));
+                ProcessLayerGroups(bundle, layerFm, layer, GetRelativePath(layerReadMePath));
             }
 
-            // 1. 先处理 Types/ 目录
             string typesDir = Path.Combine(layer.Directory, "Types");
             if (Directory.Exists(typesDir))
             {
@@ -197,11 +205,10 @@ public static partial class IniDocsCompiler
                     if (string.Equals(Path.GetFileName(typeFile), "ReadMe.md", StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    await ProcessTypeFileAsync(typeFile, layer, cancellationToken);
+                    await ProcessTypeFileAsync(bundle, docs, typeFile, layer, cancellationToken);
                 }
             }
 
-            // 2. 再处理所有节目录的 ReadMe.md（先登记所有节元数据，再处理键文件）
             List<string> subDirs = [.. Directory.EnumerateDirectories(layer.Directory)
                 .Where(static dir => !string.Equals(Path.GetFileName(dir), "Types", StringComparison.OrdinalIgnoreCase))
                 .Order(StringComparer.OrdinalIgnoreCase)];
@@ -210,10 +217,9 @@ public static partial class IniDocsCompiler
             {
                 string sectionReadMe = Path.Combine(sectionDir, "ReadMe.md");
                 if (File.Exists(sectionReadMe))
-                    await ProcessSectionReadMeAsync(sectionDir, sectionReadMe, layer, cancellationToken);
+                    await ProcessSectionReadMeAsync(bundle, docs, sectionDir, sectionReadMe, layer, cancellationToken);
             }
 
-            // 3. 最后处理各节目录下的键文档 *.{group}.md
             foreach (string sectionDir in subDirs)
             {
                 foreach (string keyFile in Directory.EnumerateFiles(sectionDir, "*.md").Order(StringComparer.OrdinalIgnoreCase))
@@ -221,12 +227,12 @@ public static partial class IniDocsCompiler
                     if (string.Equals(Path.GetFileName(keyFile), "ReadMe.md", StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    await ProcessKeyFileAsync(sectionDir, keyFile, layer, cancellationToken);
+                    await ProcessKeyFileAsync(bundle, docs, sectionDir, keyFile, layer, cancellationToken);
                 }
             }
         }
 
-        private void ProcessLayerGroups(YamlMapping layerFm, LayerPlan layer, string relPath)
+        private void ProcessLayerGroups(RuleBundle bundle, YamlMapping layerFm, LayerPlan layer, string relPath)
         {
             var groupsMap = layerFm.GetMapping("groups");
             if (groupsMap is null)
@@ -238,7 +244,7 @@ public static partial class IniDocsCompiler
                     continue;
 
                 string groupName = groupKey.Value;
-                var group = GetOrCreateGroup(groupName);
+                var group = GetOrCreateGroup(bundle, groupName);
 
                 if (groupMap.GetMapping("registries") is { } registriesMap)
                 {
@@ -282,7 +288,12 @@ public static partial class IniDocsCompiler
             }
         }
 
-        private async Task ProcessTypeFileAsync(string filePath, LayerPlan layer, CancellationToken cancellationToken)
+        private async Task ProcessTypeFileAsync(
+            RuleBundle bundle,
+            RuleDocsBundle docs,
+            string filePath,
+            LayerPlan layer,
+            CancellationToken cancellationToken)
         {
             string relPath = GetRelativePath(filePath);
             var doc = await ReadDocSafeAsync(filePath, cancellationToken);
@@ -299,9 +310,9 @@ public static partial class IniDocsCompiler
 
             RuleTypeEntry entry;
             if (string.Equals(action, "extend", StringComparison.OrdinalIgnoreCase)
-                && _bundle.Types.TryGetValue(typeName, out var existing))
+                && bundle.Types.TryGetValue(typeName, out var existingInBundle))
             {
-                entry = existing;
+                entry = existingInBundle;
             }
             else
             {
@@ -315,7 +326,7 @@ public static partial class IniDocsCompiler
                     When = when,
                     Order = layer.Order,
                 };
-                _bundle.Types[typeName] = entry;
+                bundle.Types[typeName] = entry;
             }
 
             var extensions = fm.GetStringList("extensions");
@@ -386,10 +397,15 @@ public static partial class IniDocsCompiler
                     entry.Fields = fields;
             }
 
-            AddDocEntry(_docs.Types, typeName, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
+            if (!_allTypes.ContainsKey(typeName))
+                _allTypes[typeName] = entry;
+
+            AddDocEntry(docs.Types, typeName, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
         }
 
         private async Task ProcessSectionReadMeAsync(
+            RuleBundle bundle,
+            RuleDocsBundle docs,
             string sectionDir,
             string readMePath,
             LayerPlan layer,
@@ -419,12 +435,12 @@ public static partial class IniDocsCompiler
             {
                 foreach (string groupName in groups)
                 {
-                    var group = GetOrCreateGroup(groupName);
+                    var group = GetOrCreateGroup(bundle, groupName);
                     group.EnumSections[canonicalId] = ParseEnumSectionEntry(fm, layer, relPath);
                     RecordSectionRole(groupName, canonicalId, role);
                 }
 
-                AddDocEntry(_docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
+                AddDocEntry(docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
                 return;
             }
 
@@ -435,7 +451,7 @@ public static partial class IniDocsCompiler
                 {
                     foreach (string groupName in groups)
                     {
-                        var group = GetOrCreateGroup(groupName);
+                        var group = GetOrCreateGroup(bundle, groupName);
                         group.Registries[canonicalId] = new RuleRegistryEntry
                         {
                             Element = elementNode!,
@@ -446,7 +462,7 @@ public static partial class IniDocsCompiler
                     }
                 }
 
-                AddDocEntry(_docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
+                AddDocEntry(docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
                 return;
             }
 
@@ -465,7 +481,7 @@ public static partial class IniDocsCompiler
 
             foreach (string groupName in groups)
             {
-                var group = GetOrCreateGroup(groupName);
+                var group = GetOrCreateGroup(bundle, groupName);
                 var targetDict = role is "global" ? group.Globals : group.Sections;
                 if (!targetDict.TryGetValue(canonicalId, out var sectionEntry))
                 {
@@ -496,8 +512,9 @@ public static partial class IniDocsCompiler
                 }
 
                 RecordSectionRole(groupName, canonicalId, role);
+                if (role is not "global")
+                    RecordGlobalSection(groupName, canonicalId, sectionEntry);
 
-                // 语法糖 registeredBy：自动在 rule 组生成对应注册表节规则
                 if (registeredBy is not null && string.Equals(groupName, "rule", StringComparison.OrdinalIgnoreCase))
                 {
                     group.Registries[registeredBy] = new RuleRegistryEntry
@@ -510,10 +527,12 @@ public static partial class IniDocsCompiler
                 }
             }
 
-            AddDocEntry(_docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
+            AddDocEntry(docs.Sections, canonicalId, doc.Body, fm.GetString("docsUrl"), when, layer.Order, relPath);
         }
 
         private async Task ProcessKeyFileAsync(
+            RuleBundle bundle,
+            RuleDocsBundle docs,
             string sectionDir,
             string keyFilePath,
             LayerPlan layer,
@@ -601,7 +620,7 @@ public static partial class IniDocsCompiler
                 Source = relPath,
             };
 
-            var group = GetOrCreateGroup(groupName);
+            var group = GetOrCreateGroup(bundle, groupName);
             var sectionDict = sectionRole is "global" ? group.Globals : group.Sections;
             if (!sectionDict.TryGetValue(sectionId, out var sectionEntry))
             {
@@ -613,6 +632,8 @@ public static partial class IniDocsCompiler
                 };
                 sectionDict[sectionId] = sectionEntry;
                 RecordSectionRole(groupName, sectionId, sectionRole);
+                if (sectionRole is not "global")
+                    RecordGlobalSection(groupName, sectionId, sectionEntry);
             }
 
             Dictionary<string, List<RuleKeyEntry>> keyDict;
@@ -635,49 +656,59 @@ public static partial class IniDocsCompiler
             entries.Add(keyEntry);
 
             string docKey = $"{groupName}/{sectionId}/{keyName}";
-            AddDocEntry(_docs.Keys, docKey, doc.Body, keyEntry.DocsUrl, when, layer.Order, relPath);
+            AddDocEntry(docs.Keys, docKey, doc.Body, keyEntry.DocsUrl, when, layer.Order, relPath);
         }
 
-        private void ValidateBundle()
+        private void ValidateAllBundles()
         {
-            foreach ((string groupName, var group) in _bundle.Groups)
+            foreach (var bundle in _bundles.Values)
             {
-                // 校验继承链是否存在且无循环
-                foreach ((string sectionId, var section) in group.Sections)
+                foreach ((string groupName, var group) in bundle.Groups)
                 {
-                    if (section.Extends is not null)
-                        ValidateInheritance(groupName, sectionId, group.Sections);
-
-                    ValidateSectionKeys(groupName, section);
-                    if (section.Discover is not null)
+                    foreach ((string sectionId, var section) in group.Sections)
                     {
-                        foreach (var disc in section.Discover)
-                            ValidateValueTypeNode(groupName, disc.Target, sourcePath: null);
+                        if (section.Extends is not null)
+                            ValidateInheritance(groupName, sectionId);
+
+                        ValidateSectionKeys(groupName, section);
+                        if (section.Discover is not null)
+                        {
+                            foreach (var disc in section.Discover)
+                                ValidateValueTypeNode(groupName, disc.Target, sourcePath: null);
+                        }
                     }
+
+                    foreach ((string _, var globalSection) in group.Globals)
+                        ValidateSectionKeys(groupName, globalSection);
+
+                    foreach ((string _, var registry) in group.Registries)
+                        ValidateValueTypeNode(groupName, registry.Element, sourcePath: null);
+
+                    foreach (var disc in group.Discover)
+                        ValidateValueTypeNode(groupName, disc.Target, sourcePath: null);
                 }
-
-                foreach ((string _, var globalSection) in group.Globals)
-                    ValidateSectionKeys(groupName, globalSection);
-
-                foreach ((string _, var registry) in group.Registries)
-                    ValidateValueTypeNode(groupName, registry.Element, sourcePath: null);
-
-                foreach (var disc in group.Discover)
-                    ValidateValueTypeNode(groupName, disc.Target, sourcePath: null);
             }
         }
 
-        private void ValidateInheritance(string groupName, string startId, Dictionary<string, RuleSectionEntry> sections)
+        private void ValidateInheritance(string groupName, string startId)
         {
+            if (!_allSections.TryGetValue(groupName, out var sections)
+                || !sections.TryGetValue(startId, out var start))
+            {
+                return;
+            }
+
             HashSet<string> visited = [with(StringComparer.OrdinalIgnoreCase), startId];
-            string? current = sections[startId].Extends;
+            string? current = start.Extends;
             while (current is not null)
             {
                 if (!sections.TryGetValue(current, out var parent))
                 {
-                    // 允许跨组共享 vanilla 节定义（如 art 组部分节继承 rule 组抽象基类）
-                    if (!_bundle.Groups.TryGetValue("rule", out var ruleGroup) || !ruleGroup.Sections.ContainsKey(current))
+                    if (!_allSections.TryGetValue("rule", out var ruleSections)
+                        || !ruleSections.ContainsKey(current))
+                    {
                         ReportError("RUL030", $"组 '{groupName}' 中节 '{startId}' 的基类 '{current}' 未定义");
+                    }
 
                     return;
                 }
@@ -722,7 +753,7 @@ public static partial class IniDocsCompiler
                     if (string.Equals(binding.ValueType, "int", StringComparison.Ordinal))
                         continue;
 
-                    if (!_bundle.Types.TryGetValue(binding.ValueType, out var typeEntry)
+                    if (!_allTypes.TryGetValue(binding.ValueType, out var typeEntry)
                         || !string.Equals(typeEntry.Kind, "enum", StringComparison.OrdinalIgnoreCase))
                     {
                         ReportError("RUL032", $"参数 '{paramName}' 绑定了无效类型 '{binding.ValueType}'（需为 int 或已定义枚举）", entry.Source);
@@ -740,7 +771,7 @@ public static partial class IniDocsCompiler
                     break;
 
                 case "named":
-                    if (node.Name is null || !_bundle.Types.ContainsKey(node.Name))
+                    if (node.Name is null || !_allTypes.ContainsKey(node.Name))
                         ReportError("RUL033", $"引用了未定义的命名类型 '{node.Name}'", sourcePath);
                     break;
 
@@ -783,7 +814,6 @@ public static partial class IniDocsCompiler
                 return;
             }
 
-            // art 组中引用同组实体时，允许目标节定义声明在 rule 组（如 art 引用 Animation）
             if (targetGroup is null
                 && !string.Equals(currentGroup, "rule", StringComparison.OrdinalIgnoreCase)
                 && _sectionRoles.TryGetValue("rule", out var ruleRoles)
@@ -898,12 +928,12 @@ public static partial class IniDocsCompiler
             }
         }
 
-        private void RegisterDefines(string define, IReadOnlyList<string> implies)
+        private static void RegisterDefines(RuleBundle bundle, string define, IReadOnlyList<string> implies)
         {
-            if (!_bundle.Defines.TryGetValue(define, out var list))
+            if (!bundle.Defines.TryGetValue(define, out var list))
             {
                 list = [];
-                _bundle.Defines[define] = list;
+                bundle.Defines[define] = list;
             }
 
             foreach (string item in implies)
@@ -916,12 +946,12 @@ public static partial class IniDocsCompiler
             }
         }
 
-        private RuleGroupBundle GetOrCreateGroup(string groupName)
+        private static RuleGroupBundle GetOrCreateGroup(RuleBundle bundle, string groupName)
         {
-            if (!_bundle.Groups.TryGetValue(groupName, out var group))
+            if (!bundle.Groups.TryGetValue(groupName, out var group))
             {
                 group = new RuleGroupBundle();
-                _bundle.Groups[groupName] = group;
+                bundle.Groups[groupName] = group;
             }
 
             return group;
@@ -936,6 +966,18 @@ public static partial class IniDocsCompiler
             }
 
             dict[sectionId] = role;
+        }
+
+        private void RecordGlobalSection(string groupName, string sectionId, RuleSectionEntry entry)
+        {
+            if (!_allSections.TryGetValue(groupName, out var dict))
+            {
+                dict = [with(StringComparer.OrdinalIgnoreCase)];
+                _allSections[groupName] = dict;
+            }
+
+            if (!dict.ContainsKey(sectionId) || entry.Extends is not null)
+                dict[sectionId] = entry;
         }
 
         private static (string Key, string Group) ParseKeyFileName(string fileName)
@@ -986,7 +1028,7 @@ public static partial class IniDocsCompiler
         private void ReportWarning(string code, string message, string? sourcePath = null)
             => _diagnostics.Add(new RuleCompileDiagnostic(RuleCompileSeverity.Warning, code, message, sourcePath));
 
-        private sealed record class LayerPlan(string Directory, string Define, int Order, MarkdownDocument? PreloadedReadMe);
+        private sealed record class LayerPlan(string EngineName, string Directory, string Define, int Order, MarkdownDocument? PreloadedReadMe);
 
         private sealed record class SectionDirectoryInfo(string Role, string CanonicalId);
     }

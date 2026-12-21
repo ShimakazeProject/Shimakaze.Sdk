@@ -32,14 +32,14 @@ public sealed record class RuleCompileDiagnostic(
     string? SourcePath = null);
 
 /// <summary>
-/// <see cref="IniDocsCompiler"/> 的编译结果。
+/// <see cref="IniDocsCompiler"/> 的编译结果：按引擎（如 <c>vanilla</c>、<c>ares</c>、<c>phobos</c>、<c>kratos</c>）分别产出规则包与文档包。
 /// </summary>
-/// <param name="Bundle">编译生成的规则包。</param>
-/// <param name="Docs">提取生成的文档索引包。</param>
+/// <param name="Bundles">引擎名到规则包的映射。</param>
+/// <param name="Docs">引擎名到文档索引包的映射。</param>
 /// <param name="Diagnostics">编译与静态自检产生的全部诊断。</param>
 public sealed record class RuleCompileResult(
-    RuleBundle Bundle,
-    RuleDocsBundle Docs,
+    IReadOnlyDictionary<string, RuleBundle> Bundles,
+    IReadOnlyDictionary<string, RuleDocsBundle> Docs,
     IReadOnlyList<RuleCompileDiagnostic> Diagnostics)
 {
     /// <summary>
