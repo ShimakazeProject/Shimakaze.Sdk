@@ -29,8 +29,8 @@ public sealed class ClassificationAnalyzer : IAnalyzer
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            RuleGroup? group = rules.FindGroup(entity.Group);
-            (EntitySemanticKind kind, string? typeName) = group is null
+            var group = rules.FindGroup(entity.Group);
+            (var kind, string? typeName) = group is null
                 ? (EntitySemanticKind.Unknown, null)
                 : Classify(group, entity, byKey);
 
@@ -54,7 +54,7 @@ public sealed class ClassificationAnalyzer : IAnalyzer
         if (group.EnumSections.TryGetValue(entity.Name, out var enumSection))
             return (EntitySemanticKind.EnumSection, enumSection.Enum ?? entity.Name);
 
-        foreach ((string registryName, RegistryRule registry) in group.Registries)
+        foreach ((string registryName, var registry) in group.Registries)
         {
             if (byKey.TryGetValue((entity.Group, registryName), out var registryEntity) is false)
                 continue;

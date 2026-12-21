@@ -176,7 +176,7 @@ public sealed class TypeValidator
 
     private static string? ValidatePercentLoose(string value)
     {
-        ReadOnlySpan<char> span = value.AsSpan().TrimStart();
+        var span = value.AsSpan().TrimStart();
         if (span.Length is 0)
             return "不是有效的百分比: 值为空";
 
@@ -203,7 +203,7 @@ public sealed class TypeValidator
 
     private static string? ValidateBooleanStrict(string value)
     {
-        ReadOnlySpan<char> span = value.AsSpan().Trim();
+        var span = value.AsSpan().Trim();
         if (bool.TryParse(span, out _))
             return null;
 

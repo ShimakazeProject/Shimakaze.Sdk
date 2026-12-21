@@ -42,7 +42,7 @@ public sealed class ReferenceAnalyzer : IAnalyzer
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            RuleGroup? group = rules.FindGroup(entity.Group);
+            var group = rules.FindGroup(entity.Group);
             switch (context.Annotations.GetKind(entity.Id))
             {
                 case EntitySemanticKind.Global:
@@ -79,7 +79,7 @@ public sealed class ReferenceAnalyzer : IAnalyzer
         {
             foreach (string item in SplitValues(property))
             {
-                EntityModel? target = FindEntity(byKey, targetGroup, item);
+                var target = FindEntity(byKey, targetGroup, item);
                 if (target is null)
                 {
                     ReportUnresolved(context, property, item);
@@ -104,11 +104,11 @@ public sealed class ReferenceAnalyzer : IAnalyzer
 
         foreach (var typeName in context.Annotations.GetTypes(entity.Id))
         {
-            SectionDefinitionRule? definition = RuleSetLookup.FindDefinition(rules, entity.Group, typeName);
+            var definition = RuleSetLookup.FindDefinition(rules, entity.Group, typeName);
             if (definition is null)
                 continue;
 
-            Dictionary<string, KeyRule> keys = definition.GetEffectiveKeys(group);
+            var keys = definition.GetEffectiveKeys(group);
             foreach (var property in entity.Properties)
             {
                 if (keys.TryGetValue(property.Key, out var rule) is false)
@@ -120,7 +120,7 @@ public sealed class ReferenceAnalyzer : IAnalyzer
 
                 foreach (string item in SplitValues(property))
                 {
-                    EntityModel? target = FindEntity(byKey, entity.Group, item);
+                    var target = FindEntity(byKey, entity.Group, item);
                     if (target is null)
                     {
                         ReportUnresolved(context, property, item);

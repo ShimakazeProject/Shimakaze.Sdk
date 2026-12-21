@@ -42,7 +42,7 @@ public sealed class SectionDefinitionRule(string name)
             parent.Collect(group, result, visiting);
         }
 
-        foreach ((string key, KeyRule rule) in Keys)
+        foreach ((string key, var rule) in Keys)
             result[key] = rule;
     }
 }

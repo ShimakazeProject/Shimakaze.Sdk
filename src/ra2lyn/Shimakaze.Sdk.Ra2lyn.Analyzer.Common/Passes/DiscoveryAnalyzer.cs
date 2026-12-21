@@ -44,7 +44,7 @@ public sealed class DiscoveryAnalyzer : IAnalyzer
 
             foreach (var entity in context.Model.Entities)
             {
-                RuleGroup? group = rules.FindGroup(entity.Group);
+                var group = rules.FindGroup(entity.Group);
                 if (group is null
                     || context.Annotations.GetKind(entity.Id) is EntitySemanticKind.Unknown or EntitySemanticKind.Registry)
                 {
@@ -63,7 +63,7 @@ public sealed class DiscoveryAnalyzer : IAnalyzer
                         // Target 支持跨组引用 "Group.Type"；解析时若键值缺失则用 Fallback。
                         (string targetGroup, string targetType) = ClassificationAnalyzer.SplitReference(discoverRule.Target, entity.Group);
 
-                        EntityModel? found = FindTarget(byKey, targetGroup, target);
+                        var found = FindTarget(byKey, targetGroup, target);
                         if (found is null)
                         {
                             if (discoverRule.Fallback is not { Length: > 0 } fallback)
@@ -165,7 +165,7 @@ public sealed class DiscoveryAnalyzer : IAnalyzer
         if (string.IsNullOrWhiteSpace(fromType))
             return true;
 
-        IReadOnlyList<string> types = context.Annotations.GetTypes(entity.Id);
+        var types = context.Annotations.GetTypes(entity.Id);
         foreach (string type in types)
         {
             foreach (string candidate in ExpandTypes(rules, entity.Group, type))
@@ -183,7 +183,7 @@ public sealed class DiscoveryAnalyzer : IAnalyzer
         HashSet<string> visited = [with(StringComparer.OrdinalIgnoreCase)];
         yield return type;
 
-        SectionDefinitionRule? definition = RuleSetLookup.FindDefinition(rules, groupName, type);
+        var definition = RuleSetLookup.FindDefinition(rules, groupName, type);
         while (definition?.Base is { } baseName && visited.Add(baseName))
         {
             yield return baseName;

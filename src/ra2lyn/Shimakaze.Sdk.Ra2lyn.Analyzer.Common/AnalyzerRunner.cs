@@ -60,7 +60,7 @@ public static class AnalyzerRunner
         options ??= new AnalyzerOptions();
         AnalyzerContext context = new(model, options) { CancellationToken = cancellationToken };
 
-        IReadOnlyList<IAnalyzer> analyzers = options.Analyzers ?? DefaultAnalyzers;
+        var analyzers = options.Analyzers ?? DefaultAnalyzers;
         foreach (var analyzer in analyzers)
         {
             cancellationToken.ThrowIfCancellationRequested();

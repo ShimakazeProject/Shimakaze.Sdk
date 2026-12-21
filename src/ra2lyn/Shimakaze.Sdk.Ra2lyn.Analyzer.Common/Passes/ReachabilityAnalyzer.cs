@@ -17,7 +17,7 @@ public sealed class ReachabilityAnalyzer : IAnalyzer
     /// <inheritdoc/>
     public void Analyze(AnalyzerContext context)
     {
-        IReadOnlyList<EntityModel> entities = context.Model.Entities;
+        var entities = context.Model.Entities;
         Dictionary<EntityId, EntityModel> byId = [];
         Dictionary<PropertyId, EntityId> propertyOwners = [];
 
@@ -32,7 +32,7 @@ public sealed class ReachabilityAnalyzer : IAnalyzer
         Dictionary<EntityId, List<EntityId>> edges = [];
         foreach (var reference in context.Graph.References)
         {
-            EntityId source = reference.From is { } from && propertyOwners.TryGetValue(from, out var owner)
+            var source = reference.From is { } from && propertyOwners.TryGetValue(from, out var owner)
                 ? owner
                 : reference.To;
 
