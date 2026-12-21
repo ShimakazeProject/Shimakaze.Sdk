@@ -8,10 +8,15 @@ namespace Shimakaze.Sdk.Ra2lyn.Common.Emit;
 /// </summary>
 public interface IEmitter
 {
-/// <summary>
-    /// 执行发射；不支持的选项（如保留注释）必须报错，禁止静默忽略。
+    /// <summary>
+    /// 执行发射；通过 <paramref name="createWriter"/> 按输出文件名创建 <see cref="TextWriter"/> 并写出产物。
+    /// 不支持的选项（如保留注释）必须报错，禁止静默忽略。
     /// </summary>
-    EmitResult Emit(CompilationModel model, EmitOptions options);
+    Task<EmitResult> EmitAsync(
+        CompilationModel model,
+        EmitOptions options,
+        Func<string, TextWriter> createWriter,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -45,8 +50,8 @@ public sealed record class EmitOptions
 /// <summary>
 /// 发射结果。
 /// </summary>
-/// <param name="Files">输出文件名到文本内容的映射。</param>
+/// <param name="Files">实际写出的文件名列表。</param>
 /// <param name="Diagnostics">发射阶段产生的诊断。</param>
 public sealed record class EmitResult(
-    IReadOnlyDictionary<string, string> Files,
+    IReadOnlyList<string> Files,
     IReadOnlyList<Diagnostic> Diagnostics);

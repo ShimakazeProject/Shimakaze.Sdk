@@ -1,4 +1,5 @@
 using System.Globalization;
+
 using Shimakaze.Sdk.Ra2lyn.Common.Compilation;
 using Shimakaze.Sdk.Ra2lyn.Common.Ir;
 
@@ -149,10 +150,10 @@ public sealed class WhereExpressionEvaluator
                 return EvaluateFunctionCall(function);
 
             case WhereNotNode not:
-            {
-                string? operand = EvaluateNode(not.Operand);
-                return _failed ? null : ToBoolean(operand) ? "false" : "true";
-            }
+                {
+                    string? operand = EvaluateNode(not.Operand);
+                    return _failed ? null : ToBoolean(operand) ? "false" : "true";
+                }
 
             case WhereBinaryNode binary:
                 return EvaluateComparison(binary);
@@ -293,52 +294,52 @@ public sealed class WhereExpressionEvaluator
         switch (call.MethodName.ToUpperInvariant())
         {
             case "TRIM":
-            {
-                if (call.Arguments.Count is not 0)
                 {
-                    ReportDiagnostic(WhereDiagnosticKind.SyntaxError, SyntaxErrorCode, "trim() 不接受参数", call);
-                    return null;
-                }
+                    if (call.Arguments.Count is not 0)
+                    {
+                        ReportDiagnostic(WhereDiagnosticKind.SyntaxError, SyntaxErrorCode, "trim() 不接受参数", call);
+                        return null;
+                    }
 
-                // 空字符串不是 null（TODO.md §4.3.5.2），因此这里正常执行并返回 ""。
-                return receiver!.Trim();
-            }
+                    // 空字符串不是 null（TODO.md §4.3.5.2），因此这里正常执行并返回 ""。
+                    return receiver!.Trim();
+                }
 
             case "CONTAINS":
             case "STARTSWITH":
             case "ENDSWITH":
-            {
-                if (call.Arguments.Count is not 1)
                 {
-                    ReportDiagnostic(
-                        WhereDiagnosticKind.SyntaxError,
-                        SyntaxErrorCode,
-                        $"{call.MethodName}() 需要且只接受 1 个字符串参数",
-                        call);
-                    return null;
+                    if (call.Arguments.Count is not 1)
+                    {
+                        ReportDiagnostic(
+                            WhereDiagnosticKind.SyntaxError,
+                            SyntaxErrorCode,
+                            $"{call.MethodName}() 需要且只接受 1 个字符串参数",
+                            call);
+                        return null;
+                    }
+
+                    string? argument = EvaluateNode(call.Arguments[0]);
+                    if (_failed)
+                        return null;
+
+                    if (argument is null)
+                    {
+                        ReportDiagnostic(
+                            WhereDiagnosticKind.SyntaxError,
+                            SyntaxErrorCode,
+                            $"{call.MethodName}() 的参数不能为 null",
+                            call.Arguments[0]);
+                        return null;
+                    }
+
+                    return call.MethodName.ToUpperInvariant() switch
+                    {
+                        "CONTAINS" => receiver!.Contains(argument, StringComparison.Ordinal) ? "true" : "false",
+                        "STARTSWITH" => receiver!.StartsWith(argument, StringComparison.Ordinal) ? "true" : "false",
+                        _ => receiver!.EndsWith(argument, StringComparison.Ordinal) ? "true" : "false",
+                    };
                 }
-
-                string? argument = EvaluateNode(call.Arguments[0]);
-                if (_failed)
-                    return null;
-
-                if (argument is null)
-                {
-                    ReportDiagnostic(
-                        WhereDiagnosticKind.SyntaxError,
-                        SyntaxErrorCode,
-                        $"{call.MethodName}() 的参数不能为 null",
-                        call.Arguments[0]);
-                    return null;
-                }
-
-                return call.MethodName.ToUpperInvariant() switch
-                {
-                    "CONTAINS" => receiver!.Contains(argument, StringComparison.Ordinal) ? "true" : "false",
-                    "STARTSWITH" => receiver!.StartsWith(argument, StringComparison.Ordinal) ? "true" : "false",
-                    _ => receiver!.EndsWith(argument, StringComparison.Ordinal) ? "true" : "false",
-                };
-            }
 
             default:
                 ReportDiagnostic(

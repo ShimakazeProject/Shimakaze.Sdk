@@ -18,22 +18,16 @@ namespace Shimakaze.Sdk.Ra2lyn.Ini.Lowering;
 /// 明确不做：Mixin 展开、跨文件合并、变量替换。
 /// </para>
 /// </remarks>
-public sealed class AstToIrLowerer
+/// <remarks>
+/// 初始化降级器。
+/// </remarks>
+/// <param name="group">降级得到的实体所属的规则组，由调用方给出，不从扩展名推断。</param>
+/// <param name="pragmas">预处理器收集到的 <c>#pragma priority</c> 列表，用于按节位置计算生效优先级。</param>
+public sealed class AstToIrLowerer(string group, IReadOnlyList<PragmaDirective>? pragmas = null)
 {
     private readonly IrBuilder _builder = new();
-    private readonly string _group;
-    private readonly IReadOnlyList<PragmaDirective> _pragmas;
-
-    /// <summary>
-    /// 初始化降级器。
-    /// </summary>
-    /// <param name="group">降级得到的实体所属的规则组，由调用方给出，不从扩展名推断。</param>
-    /// <param name="pragmas">预处理器收集到的 <c>#pragma priority</c> 列表，用于按节位置计算生效优先级。</param>
-    public AstToIrLowerer(string group, IReadOnlyList<PragmaDirective>? pragmas = null)
-    {
-        _group = group;
-        _pragmas = pragmas ?? [];
-    }
+    private readonly string _group = group;
+    private readonly IReadOnlyList<PragmaDirective> _pragmas = pragmas ?? [];
 
     /// <summary>
     /// 降级单个源文件的语法树。

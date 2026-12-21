@@ -67,7 +67,7 @@ public sealed class InheritanceExpansionPass : ICompilationPass
         if (!visiting.Add(key))
             return [.. entity.Properties];
 
-        Dictionary<string, int> keyIndex = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> keyIndex = [with(StringComparer.OrdinalIgnoreCase)];
         List<PropertyModel> result = [];
 
         foreach (string baseName in entity.BaseNames)
@@ -78,7 +78,9 @@ public sealed class InheritanceExpansionPass : ICompilationPass
             foreach (var prop in ResolveProperties(baseEntity, byKey, cache, visiting))
             {
                 if (keyIndex.TryGetValue(prop.Key, out int idx))
+                {
                     result[idx] = prop;
+                }
                 else
                 {
                     keyIndex[prop.Key] = result.Count;
@@ -90,7 +92,9 @@ public sealed class InheritanceExpansionPass : ICompilationPass
         foreach (var prop in entity.Properties)
         {
             if (keyIndex.TryGetValue(prop.Key, out int idx))
+            {
                 result[idx] = prop;
+            }
             else
             {
                 keyIndex[prop.Key] = result.Count;

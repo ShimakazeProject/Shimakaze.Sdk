@@ -1,9 +1,9 @@
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common;
 using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Rules;
+using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 using Shimakaze.Sdk.Ra2lyn.Common.Compilation;
 using Shimakaze.Sdk.Ra2lyn.Common.Ir;
 using Shimakaze.Sdk.Ra2lyn.Common.Source;
-using Shimakaze.Sdk.Ra2lyn.Analyzer.Common.Types;
 
 namespace Shimakaze.Sdk.Ra2lyn.Analyzer.IniRule;
 

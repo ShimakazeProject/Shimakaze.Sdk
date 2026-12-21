@@ -79,7 +79,7 @@ public static class IniPreprocessor
                 continue;
             }
 
-            int lineStart = lineStartOf(token.Span.Start);
+            int lineStart = LineStartOf(token.Span.Start);
             if (directiveLineStarts.Contains(lineStart) || activeLineStarts.Contains(lineStart) is false)
                 continue;
 
@@ -162,44 +162,44 @@ public static class IniPreprocessor
                 switch (sub)
                 {
                     case "priority":
-                    {
-                        if (args.Length is 0)
                         {
-                            diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, "#pragma priority 缺少整数参数", lineSpan));
+                            if (args.Length is 0)
+                            {
+                                diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, "#pragma priority 缺少整数参数", lineSpan));
+                                return;
+                            }
+
+                            if (int.TryParse(args, out int value) is false)
+                            {
+                                diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, $"#pragma priority 的参数 '{args}' 不是整数", argsSpan));
+                                return;
+                            }
+
+                            pragmas.Add(new PragmaDirective(value, lineSpan, line.Range.Start));
                             return;
                         }
-
-                        if (int.TryParse(args, out int value) is false)
-                        {
-                            diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, $"#pragma priority 的参数 '{args}' 不是整数", argsSpan));
-                            return;
-                        }
-
-                        pragmas.Add(new PragmaDirective(value, lineSpan, line.Range.Start));
-                        return;
-                    }
 
                     case "template":
-                    {
-                        if (args.Length is 0)
                         {
-                            diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, "#pragma template 缺少参数 on|off", lineSpan));
-                            return;
-                        }
+                            if (args.Length is 0)
+                            {
+                                diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, "#pragma template 缺少参数 on|off", lineSpan));
+                                return;
+                            }
 
-                        switch (args.ToLowerInvariant())
-                        {
-                            case "on":
-                                templateModes.Add(new TemplateModeDirective(true, lineSpan, line.Range.Start));
-                                return;
-                            case "off":
-                                templateModes.Add(new TemplateModeDirective(false, lineSpan, line.Range.Start));
-                                return;
-                            default:
-                                diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, $"#pragma template 的参数 '{args}' 必须是 on 或 off", argsSpan));
-                                return;
+                            switch (args.ToLowerInvariant())
+                            {
+                                case "on":
+                                    templateModes.Add(new TemplateModeDirective(true, lineSpan, line.Range.Start));
+                                    return;
+                                case "off":
+                                    templateModes.Add(new TemplateModeDirective(false, lineSpan, line.Range.Start));
+                                    return;
+                                default:
+                                    diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, $"#pragma template 的参数 '{args}' 必须是 on 或 off", argsSpan));
+                                    return;
+                            }
                         }
-                    }
 
                     default:
                         diagnostics.Add(new(DiagnosticCodes.PragmaArgument, DiagnosticSeverity.Error, sub.Length is 0
@@ -280,7 +280,7 @@ public static class IniPreprocessor
             }
         }
 
-        int lineStartOf(int offset)
+        int LineStartOf(int offset)
         {
             // 行首即“上一个换行之后的第一个字符”；按行表定位，避免再次扫描全文。
             int low = 0;
@@ -329,7 +329,7 @@ public static class IniPreprocessor
 
     private static SourceSpan OperandSpan(Line line, string text, string operand)
     {
-            int index = text.IndexOf(operand, line.Range.Start, line.End - line.Range.Start, StringComparison.Ordinal);
+        int index = text.IndexOf(operand, line.Range.Start, line.End - line.Range.Start, StringComparison.Ordinal);
         return index < 0
                 ? new(line.Range.Path, line.End, line.End)
             : new(line.Range.Path, index, index + operand.Length);

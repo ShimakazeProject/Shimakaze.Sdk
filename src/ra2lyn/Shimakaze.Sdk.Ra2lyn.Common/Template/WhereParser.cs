@@ -228,15 +228,15 @@ public sealed class WhereParser
                 return ParseIdentifierAtom();
 
             case WhereTokenKind.LeftParen:
-            {
-                Advance();
-                WhereExpressionNode inner = ParseOr();
-                if (Peek().Kind is not WhereTokenKind.RightParen)
-                    throw MakeParseException(Peek().Start, "缺少右括号 ')'");
+                {
+                    Advance();
+                    WhereExpressionNode inner = ParseOr();
+                    if (Peek().Kind is not WhereTokenKind.RightParen)
+                        throw MakeParseException(Peek().Start, "缺少右括号 ')'");
 
-                Advance();
-                return inner;
-            }
+                    Advance();
+                    return inner;
+                }
 
             default:
                 throw MakeParseException(

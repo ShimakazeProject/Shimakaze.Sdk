@@ -99,7 +99,7 @@ public sealed class MergePass : ICompilationPass
         }
 
         // 合并结果按首次出现顺序排列，ID 保持首次分配值。
-        context.SetEntities(mergedOrder.Select(k => mergedByKey[k]).ToList());
+        context.SetEntities([.. mergedOrder.Select(k => mergedByKey[k])]);
     }
 
     /// <summary>

@@ -211,55 +211,55 @@ public static class WhereTokenizer
                     return Fail(out tokens, out errorOffset, out errorMessage, start, "可选链应写成 '?.'");
 
                 case '"':
-                {
-                    if (TryReadString(text, ref position, out string value) is false)
-                        return Fail(out tokens, out errorOffset, out errorMessage, start, "字符串字面量未闭合");
+                    {
+                        if (TryReadString(text, ref position, out string value) is false)
+                            return Fail(out tokens, out errorOffset, out errorMessage, start, "字符串字面量未闭合");
 
-                    result.Add(new(WhereTokenKind.String, value, start, position));
-                    continue;
-                }
+                        result.Add(new(WhereTokenKind.String, value, start, position));
+                        continue;
+                    }
 
                 case '$':
-                {
-                    // `where` 里唯一合法的 $ 形式是节名引用 `$Section.Id`（TODO.md §4.3.3）：
-                    // `$` 之后必须是 `Section`，紧跟 `.` 与 `Id`。其它 $ 一律拒绝——
-                    // 变量系统的 `$Group::Section.Key` 不允许出现在 where 里（TODO.md §4.3.2）。
-                    position++; // 跳过 '$'
-                    int nameStart = position;
-                    while (position < text.Length && IsIdentifierPart(text[position]))
-                        position++;
-
-                    string sectionName = text[nameStart..position];
-                    if (string.Equals(sectionName, "Section", StringComparison.OrdinalIgnoreCase) is false)
                     {
-                        return Fail(out tokens, out errorOffset, out errorMessage, start,
-                            "'where' 表达式里只支持节名引用 '$Section.Id'");
+                        // `where` 里唯一合法的 $ 形式是节名引用 `$Section.Id`（TODO.md §4.3.3）：
+                        // `$` 之后必须是 `Section`，紧跟 `.` 与 `Id`。其它 $ 一律拒绝——
+                        // 变量系统的 `$Group::Section.Key` 不允许出现在 where 里（TODO.md §4.3.2）。
+                        position++; // 跳过 '$'
+                        int nameStart = position;
+                        while (position < text.Length && IsIdentifierPart(text[position]))
+                            position++;
+
+                        string sectionName = text[nameStart..position];
+                        if (string.Equals(sectionName, "Section", StringComparison.OrdinalIgnoreCase) is false)
+                        {
+                            return Fail(out tokens, out errorOffset, out errorMessage, start,
+                                "'where' 表达式里只支持节名引用 '$Section.Id'");
+                        }
+
+                        // 紧跟 '.'
+                        if (position >= text.Length || text[position] is not '.')
+                        {
+                            return Fail(out tokens, out errorOffset, out errorMessage, start,
+                                "节名引用应写成 '$Section.Id'（缺少 '.'）");
+                        }
+
+                        position++; // 跳过 '.'
+
+                        int idStart = position;
+                        while (position < text.Length && IsIdentifierPart(text[position]))
+                            position++;
+
+                        string idName = text[idStart..position];
+                        if (string.Equals(idName, "Id", StringComparison.OrdinalIgnoreCase) is false)
+                        {
+                            return Fail(out tokens, out errorOffset, out errorMessage, start,
+                                "节名引用应写成 '$Section.Id'（'.' 之后只能是 'Id'）");
+                        }
+
+                        // 整个 `$Section.Id` 折叠成一个记号，文本保存以 `$` 起的原文。
+                        result.Add(new(WhereTokenKind.SectionId, text[start..position], start, position));
+                        continue;
                     }
-
-                    // 紧跟 '.'
-                    if (position >= text.Length || text[position] is not '.')
-                    {
-                        return Fail(out tokens, out errorOffset, out errorMessage, start,
-                            "节名引用应写成 '$Section.Id'（缺少 '.'）");
-                    }
-
-                    position++; // 跳过 '.'
-
-                    int idStart = position;
-                    while (position < text.Length && IsIdentifierPart(text[position]))
-                        position++;
-
-                    string idName = text[idStart..position];
-                    if (string.Equals(idName, "Id", StringComparison.OrdinalIgnoreCase) is false)
-                    {
-                        return Fail(out tokens, out errorOffset, out errorMessage, start,
-                            "节名引用应写成 '$Section.Id'（'.' 之后只能是 'Id'）");
-                    }
-
-                    // 整个 `$Section.Id` 折叠成一个记号，文本保存以 `$` 起的原文。
-                    result.Add(new(WhereTokenKind.SectionId, text[start..position], start, position));
-                    continue;
-                }
             }
 
             if (current is '-' || char.IsAsciiDigit(current))

@@ -45,12 +45,12 @@ public enum ConditionTokenKind
 }
 
 /// <summary>
- /// 条件表达式词法分析器。
- /// </summary>
- /// <remarks>
- /// 只接受布尔运算：标识符、<c>!</c>、<c>&amp;&amp;</c>、<c>||</c> 与圆括号。
- /// 不支持比较运算、算术运算与字面量；出现其它字符时返回失败与错误位置。
- /// </remarks>
+/// 条件表达式词法分析器。
+/// </summary>
+/// <remarks>
+/// 只接受布尔运算：标识符、<c>!</c>、<c>&amp;&amp;</c>、<c>||</c> 与圆括号。
+/// 不支持比较运算、算术运算与字面量；出现其它字符时返回失败与错误位置。
+/// </remarks>
 public static class ConditionLexer
 {
     /// <summary>

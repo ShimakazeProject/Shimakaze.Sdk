@@ -1,17 +1,15 @@
-using System.Text;
-
 using Shimakaze.Sdk.Ra2lyn.Common.Compilation;
-using Shimakaze.Sdk.Ra2lyn.Common.Ir;
 using Shimakaze.Sdk.Ra2lyn.Common.Emit;
+using Shimakaze.Sdk.Ra2lyn.Common.Ir;
 
 namespace Shimakaze.Sdk.Ra2lyn.Ini.Emit;
 
 /// <summary>
-/// INI 发射器：把 <see cref="CompilationModel"/> 按组/文档顺序写回 INI 文本。
+/// INI 发射器：把 <see cref="CompilationModel"/> 按组/文档顺序流式写回 INI 文本。
 /// </summary>
 /// <remarks>
 /// <para>
-/// 输出语法固定为：<c>[Name]</c>、可选的继承 <c>:[Base1],[Base2]</c>、随后每行一个 <c>Key=Value</c>；
+/// 输出语法固定为：<c>[Name]</c>、随后每行一个 <c>Key=Value</c>；
 /// 每节之后输出一个空行（即两节之间恰好一个空行）。
 /// </para>
 /// <para>
@@ -25,13 +23,21 @@ namespace Shimakaze.Sdk.Ra2lyn.Ini.Emit;
 public sealed class IniWriter : IEmitter
 {
     /// <inheritdoc/>
-    public EmitResult Emit(CompilationModel model, EmitOptions options)
+    public async Task<EmitResult> EmitAsync(
+        CompilationModel model,
+        EmitOptions options,
+        Func<string, TextWriter> createWriter,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(createWriter);
+
         if (options.PreserveComments)
             throw new NotSupportedException("INI 发射器暂不支持保留注释");
 
         string newLine = options.NewLine;
-        Dictionary<string, StringBuilder> files = [with(StringComparer.OrdinalIgnoreCase)];
+        Dictionary<string, List<EntityModel>> groupedFiles = [with(StringComparer.OrdinalIgnoreCase)];
 
         // TreeShaking 只依据分析阶段给出的可达集合；没有可达集合时不做裁剪。
         HashSet<EntityId>? reachable = options.TreeShaking && model.ReachableEntities is { } set
@@ -40,26 +46,34 @@ public sealed class IniWriter : IEmitter
 
         foreach (var entity in model.Entities)
         {
-            if (reachable is not null && reachable.Contains(entity.Id) is false)
+            if (reachable is not null && !reachable.Contains(entity.Id))
                 continue;
 
             string fileName = GetFileName(entity.Group, options.GroupOutputNames);
-            if (files.TryGetValue(fileName, out var builder) is false)
+            if (!groupedFiles.TryGetValue(fileName, out var entities))
             {
-                builder = new();
-                files[fileName] = builder;
+                entities = [];
+                groupedFiles[fileName] = entities;
             }
 
-            WriteEntity(builder, entity, newLine);
+            entities.Add(entity);
         }
 
-        // 输出的键顺序即首次写出顺序：先按实体所属组登记，再按字典的稳定插入顺序导出。
-        Dictionary<string, string> output = [with(StringComparer.OrdinalIgnoreCase)];
-        foreach ((string fileName, var builder) in files)
-            output[fileName] = builder.ToString();
+        // 输出的文件顺序即首次登记顺序：按组逐文件创建 TextWriter 流式写出。
+        List<string> writtenFiles = [with(groupedFiles.Count)];
+        foreach ((string fileName, var entities) in groupedFiles)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
+            await using TextWriter writer = createWriter(fileName);
+            foreach (var entity in entities)
+                await WriteEntityAsync(writer, entity, newLine, cancellationToken);
 
-        return new EmitResult(output, []);
+            await writer.FlushAsync(cancellationToken);
+            writtenFiles.Add(fileName);
+        }
+
+        return new EmitResult(writtenFiles, []);
     }
 
     /// <summary>
@@ -68,22 +82,31 @@ public sealed class IniWriter : IEmitter
     /// </summary>
     private static string GetFileName(string group, IReadOnlyDictionary<string, string> groupOutputNames)
     {
-        if (string.IsNullOrEmpty(group))
-            return "output.ini";
-
-        return groupOutputNames.TryGetValue(group, out var name) ? name : $"{group}.ini";
+        return string.IsNullOrEmpty(group) ? "output.ini" : groupOutputNames.TryGetValue(group, out var name) ? name : $"{group}.ini";
     }
 
     /// <summary>
-    /// 写出一个实体：节头、继承与键值，末尾补一个空行。
+    /// 写出一个实体：节头与键值，末尾补一个空行。
     /// </summary>
-    private static void WriteEntity(StringBuilder builder, EntityModel entity, string newLine)
+    private static async Task WriteEntityAsync(
+        TextWriter writer,
+        EntityModel entity,
+        string newLine,
+        CancellationToken cancellationToken)
     {
-        builder.Append('[').Append(entity.Name).Append(']').Append(newLine);
+        await writer.WriteAsync('[');
+        await writer.WriteAsync(entity.Name.AsMemory(), cancellationToken);
+        await writer.WriteAsync(']');
+        await writer.WriteAsync(newLine.AsMemory(), cancellationToken);
 
         foreach (var property in entity.Properties)
-            builder.Append(property.Key).Append('=').Append(property.Value).Append(newLine);
+        {
+            await writer.WriteAsync(property.Key.AsMemory(), cancellationToken);
+            await writer.WriteAsync('=');
+            await writer.WriteAsync(property.Value.AsMemory(), cancellationToken);
+            await writer.WriteAsync(newLine.AsMemory(), cancellationToken);
+        }
 
-        builder.Append(newLine);
+        await writer.WriteAsync(newLine.AsMemory(), cancellationToken);
     }
 }

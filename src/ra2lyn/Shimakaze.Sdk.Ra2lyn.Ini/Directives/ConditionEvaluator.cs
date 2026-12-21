@@ -158,16 +158,13 @@ internal readonly record struct ParseResult(ParseResultKind Kind, bool Value, in
 /// <summary>
 /// 已定义的编译宏集合；名称大小写敏感，与 C# 保持一致。
 /// </summary>
-public sealed class DefineSet
+/// <remarks>
+/// 初始化宏集合。
+/// </remarks>
+/// <param name="names">已定义的宏名。</param>
+public sealed class DefineSet(IEnumerable<string> names)
 {
-    private readonly HashSet<string> _names;
-
-    /// <summary>
-    /// 初始化宏集合。
-    /// </summary>
-    /// <param name="names">已定义的宏名。</param>
-    public DefineSet(IEnumerable<string> names)
-        => _names = [.. names];
+    private readonly HashSet<string> _names = [.. names];
 
     /// <summary>
     /// 空集合：所有标识符都为假。

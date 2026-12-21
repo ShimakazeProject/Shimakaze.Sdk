@@ -13,9 +13,12 @@ namespace Shimakaze.Sdk.Ra2lyn.Ini;
 /// 预处理阶段按宏集合求值条件指令并剔除未生效内容；其诊断与语法、降级诊断一并出现在
 /// <see cref="FrontendResult.Diagnostics"/> 中。
 /// </remarks>
-public sealed class IniFrontend
+/// <remarks>
+/// 初始化门面。
+/// </remarks>
+/// <param name="options">门面的默认解析选项。</param>
+public sealed class IniFrontend(IniParseOptions options)
 {
-    private readonly IniParseOptions _options;
 
     /// <summary>
     /// 使用默认解析选项初始化门面。
@@ -26,17 +29,9 @@ public sealed class IniFrontend
     }
 
     /// <summary>
-    /// 初始化门面。
-    /// </summary>
-    /// <param name="options">门面的默认解析选项。</param>
-    public IniFrontend(IniParseOptions options)
-        => _options = options;
-
-    /// <summary>
     /// 门面的默认解析选项。
     /// </summary>
-    public IniParseOptions Options
-        => _options;
+    public IniParseOptions Options { get; } = options;
 
     /// <summary>
     /// 按门面的默认选项解析一个 INI 源文件。
@@ -44,7 +39,7 @@ public sealed class IniFrontend
     /// <param name="source">待解析的源文件。</param>
     /// <param name="group">本文件所属的规则组，由调用方决定，不从扩展名推断。</param>
     public FrontendResult Parse(SourceFile source, string group)
-        => Run(source, group, _options.LowerToIr, _options);
+        => Run(source, group, Options.LowerToIr, Options);
 
     /// <summary>
     /// 解析一个 INI 源文件。
@@ -59,7 +54,7 @@ public sealed class IniFrontend
     public FrontendResult Parse(SourceFile source, string group, IniParseOptions options)
     {
         // 显式选项与门面默认选项的“降级开关”共同决定结果：显式选项优先。
-        bool lowerToIr = options.LowerToIr && _options.LowerToIr;
+        bool lowerToIr = options.LowerToIr && Options.LowerToIr;
         return Run(source, group, lowerToIr, options);
     }
 

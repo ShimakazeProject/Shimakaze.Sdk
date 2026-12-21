@@ -29,30 +29,24 @@ public interface IAnalyzer
 /// <summary>
 /// 分析上下文：分析阶段的输入模型、规则、语义注解与诊断收集。
 /// </summary>
-public sealed class AnalyzerContext
+/// <remarks>
+/// 初始化分析上下文。
+/// </remarks>
+/// <param name="model">已经完成 Pass 的编译模型。</param>
+/// <param name="options">分析选项。</param>
+/// <param name="annotations">语义注解；为 <see langword="null"/> 时新建。</param>
+public sealed class AnalyzerContext(CompilationModel model, AnalyzerOptions options, SemanticAnnotations? annotations = null)
 {
-    /// <summary>
-    /// 初始化分析上下文。
-    /// </summary>
-    /// <param name="model">已经完成 Pass 的编译模型。</param>
-    /// <param name="options">分析选项。</param>
-    /// <param name="annotations">语义注解；为 <see langword="null"/> 时新建。</param>
-    public AnalyzerContext(CompilationModel model, AnalyzerOptions options, SemanticAnnotations? annotations = null)
-    {
-        Model = model;
-        Options = options;
-        Annotations = annotations ?? new SemanticAnnotations();
-    }
 
     /// <summary>
     /// 被分析的编译模型；分析器不得改写其中的实体。
     /// </summary>
-    public CompilationModel Model { get; }
+    public CompilationModel Model { get; } = model;
 
     /// <summary>
     /// 分析选项。
     /// </summary>
-    public AnalyzerOptions Options { get; }
+    public AnalyzerOptions Options { get; } = options;
 
     /// <summary>
     /// 规则集；来自 <see cref="AnalyzerOptions.RuleSet"/>，为 <see langword="null"/> 表示不做规则相关分析。
@@ -68,7 +62,7 @@ public sealed class AnalyzerContext
     /// <summary>
     /// 语义注解：分类、类型与可达性等分析层结论。
     /// </summary>
-    public SemanticAnnotations Annotations { get; }
+    public SemanticAnnotations Annotations { get; } = annotations ?? new SemanticAnnotations();
 
     /// <summary>
     /// 诊断收集器；与编译诊断合并后一起输出。
